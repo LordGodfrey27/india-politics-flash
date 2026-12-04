@@ -123,7 +123,7 @@
 
   // ── Flash ──
   function flashItem(f, { detail = false } = {}) {
-    const strong = (f.caveat && /UNVERIFIED high-stakes/.test(f.caveat)) || f.verification_status === 'disputed';
+    const strong = f.verification_status === 'disputed';
     const loc = [...f.states, ...f.entities.locations.filter((l) => !f.states.includes(l))].slice(0, 4);
     const ents = [...f.entities.people, ...f.entities.parties, ...f.entities.organizations].slice(0, 8);
     const showOrig = f.original_language !== 'en' || f.original_headline !== f.headline_en;
@@ -131,7 +131,7 @@
     const row = (k, ...v) => h('div', { class: 'row' }, h('dt', {}, k), h('dd', {}, ...v));
     // Only show facts that add something: skip unknowns, defaults and boilerplate.
     const known = (v) => v && !/^unknown/i.test(String(v));
-    const noteText = (f.caveat || '').split(/(?<=\.)\s+/).filter((x) => x && !/Publication time unknown|Automated summary unavailable|English translation pending|replaced with the fetch time/i.test(x)).join(' ');
+    const noteText = (f.caveat || '').split(/(?<=\.)\s+/).filter((x) => x && !/Publication time unknown|Automated summary unavailable|English translation pending|replaced with the fetch time|UNVERIFIED high-stakes/i.test(x)).join(' ');
     const more = h('dl', { class: 'facts' },
       known(f.why_it_matters) && !/automated analysis unavailable|Unknown from available reporting/i.test(f.why_it_matters) ? row('Why it matters', f.why_it_matters) : null,
       showOrig ? row(`Original (${LANG_LABEL[f.original_language] || f.original_language})`, h('span', { lang: f.original_language }, f.original_headline)) : null,
@@ -158,7 +158,7 @@
 ),
         h('h2', { id: `h-${f.event_key}` }, detail ? f.headline_en : h('a', { href: `/flash/${encodeURIComponent(f.event_key)}` }, f.headline_en)),
         isPlaceholderSummary(f) ? null : h('p', { class: 'summary' }, f.summary_en),
-        strong ? h('p', { class: 'caution' }, (f.caveat || '').split(/(?<=\.)\s+/).filter((x) => !/Automated summary unavailable|Publication time unknown|English translation pending|replaced with the fetch time/i.test(x)).join(' ')) : null,
+        strong ? h('p', { class: 'caution' }, (f.caveat || '').split(/(?<=\.)\s+/).filter((x) => !/Automated summary unavailable|Publication time unknown|English translation pending|replaced with the fetch time|UNVERIFIED high-stakes/i.test(x)).join(' ')) : null,
         f.key_points?.length ? h('details', { class: 'kp', open: detail || null }, h('summary', {}, 'Summary'),
           h('ul', { class: 'points' }, ...f.key_points.map((k) => h('li', {}, k)))) : null,
         detail ? more : h('details', {}, h('summary', {}, 'Details'), more)));
