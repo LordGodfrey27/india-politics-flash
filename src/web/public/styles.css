@@ -2,7 +2,7 @@
    One column, white page, near-black text, gray secondary text, hairline rules.
    The only colour is a small red dot for breaking news and delayed data. */
 :root {
-  --ink: #111418; --ink-2: #3a3f47; --muted: #737a84; --faint: #a3a9b1;
+  --ink: #111418; --ink-2: #33383f; --muted: #737a84; --faint: #a3a9b1;
   --line: #ececec; --line-2: #dcdcdc; --red: #c8281e;
   --sans: Calibri, Carlito, "Segoe UI", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Bengali", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -47,8 +47,8 @@ button.text:hover { color: var(--ink); }
 .flash { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0 16px; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .flash.fresh { animation: fresh 2.5s ease-out; }
 @keyframes fresh { from { background: #f6f6f4; } to { background: transparent; } }
-.when { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
-.meta { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 0 0 4px; font-size: 12.5px; color: var(--muted); }
+.when { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.meta { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 0 0 4px; font-size: 12.5px; color: var(--ink-2); }
 .urg { font-weight: 600; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
 .urg.breaking::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
 .ver.v-corroborated, .ver.v-officially_confirmed { color: var(--ink-2); }

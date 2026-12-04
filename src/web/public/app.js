@@ -129,19 +129,22 @@
     const showOrig = f.original_language !== 'en' || f.original_headline !== f.headline_en;
     const sources = [f.source, ...f.related_sources];
     const row = (k, ...v) => h('div', { class: 'row' }, h('dt', {}, k), h('dd', {}, ...v));
+    // Only show facts that add something: skip unknowns, defaults and boilerplate.
+    const known = (v) => v && !/^unknown/i.test(String(v));
+    const noteText = (f.caveat || '').split(/(?<=\.)\s+/).filter((x) => x && !/Publication time unknown|Automated summary unavailable|English translation pending|replaced with the fetch time/i.test(x)).join(' ');
     const more = h('dl', { class: 'facts' },
-      row('Why it matters', f.why_it_matters || 'Unknown.'),
+      known(f.why_it_matters) && !/automated analysis unavailable|Unknown from available reporting/i.test(f.why_it_matters) ? row('Why it matters', f.why_it_matters) : null,
       showOrig ? row(`Original (${LANG_LABEL[f.original_language] || f.original_language})`, h('span', { lang: f.original_language }, f.original_headline)) : null,
-      row('Published', f.published_at ? fmt(f.published_at) : 'unknown'),
-      row('Event time', f.event_at ? fmt(f.event_at) : 'unknown'),
-      row('Last updated', `${fmt(f.updated_at)} · revision ${f.revision}`),
-      row('Location', loc.length ? loc.join(', ') : 'unknown'),
+      f.published_at ? row('Published', fmt(f.published_at)) : null,
+      f.event_at ? row('Event time', fmt(f.event_at)) : null,
+      f.revision > 1 ? row('Updated', `${fmt(f.updated_at)} · revision ${f.revision}`) : null,
+      loc.length ? row('Location', loc.join(', ')) : null,
       ents.length ? row('Entities', ents.join(', ')) : null,
-      row('Topic', f.topics.map((t) => TOPIC_LABEL[t] || t).join(', ')),
-      row('Verification', VER_LONG[f.verification_status]),
-      row('Sentiment', `${SENT_LABEL[f.sentiment] || 'Neutral'} (tone of the reported event)`),
+      f.topics.some((t) => t !== 'other_politics') ? row('Topic', f.topics.filter((t) => t !== 'other_politics').map((t) => TOPIC_LABEL[t] || t).join(', ')) : null,
+      f.verification_status !== 'unverified_single_source' ? row('Verification', VER_LONG[f.verification_status]) : null,
+      f.sentiment && f.sentiment !== 'neutral' ? row('Sentiment', `${SENT_LABEL[f.sentiment]} (tone of the reported event)`) : null,
       row(sources.length > 1 ? `Sources (${sources.length})` : 'Source', h('span', { class: 'srcs' }, ...sources.map((s, i) => [i ? ', ' : '', ext(s.url, s.name)]))),
-      f.caveat && !strong ? row('Note', f.caveat) : null,
+      noteText && !strong ? row('Note', noteText) : null,
       !detail ? row('', h('a', { href: `/flash/${encodeURIComponent(f.event_key)}` }, 'Full record and revision history')) : null);
     return h('article', { class: `flash${f.urgency === 'breaking' ? ' breaking' : ''}`, 'data-key': f.event_key, 'aria-labelledby': `h-${f.event_key}` },
       h('time', { class: 'when', datetime: f.published_at || '' }, hm(f.published_at)),
@@ -149,13 +152,13 @@
         h('p', { class: 'meta' },
           f.urgency !== 'routine' ? h('span', { class: `urg ${f.urgency}` }, f.urgency === 'breaking' ? 'Breaking' : 'Developing') : null,
           h('span', {}, f.source.name + (f.related_sources.length ? ` +${f.related_sources.length}` : '')),
-          h('span', { class: `ver v-${f.verification_status}`, title: VER_LONG[f.verification_status] }, VER_LABEL[f.verification_status]),
+          f.verification_status !== 'unverified_single_source' ? h('span', { class: `ver v-${f.verification_status}`, title: VER_LONG[f.verification_status] }, VER_LABEL[f.verification_status]) : null,
           f.published_at ? h('span', {}, ago(f.published_at)) : h('span', {}, 'time unknown'),
           f.is_demo ? h('span', { class: 'demo', title: 'Fictional sample data, not news' }, 'Demo') : null,
 ),
         h('h2', { id: `h-${f.event_key}` }, detail ? f.headline_en : h('a', { href: `/flash/${encodeURIComponent(f.event_key)}` }, f.headline_en)),
         isPlaceholderSummary(f) ? null : h('p', { class: 'summary' }, f.summary_en),
-        strong ? h('p', { class: 'caution' }, f.caveat) : null,
+        strong ? h('p', { class: 'caution' }, (f.caveat || '').split(/(?<=\.)\s+/).filter((x) => !/Automated summary unavailable|Publication time unknown|English translation pending|replaced with the fetch time/i.test(x)).join(' ')) : null,
         detail ? more : h('details', {}, h('summary', {}, 'Details'), more)));
   }
 
@@ -389,7 +392,7 @@
   api('/api/status').then(applyStatus).catch(() => {});
   connect();
   setInterval(renderStatus, 30_000);
-  // Social view: re-read posts every 15 minutes (the worker refreshes them on the same cadence).
-  setInterval(() => { if (document.getElementById('social')) loadSocial(); }, 15 * 60_000);
+  // Social view: re-read posts every 5 minutes (the worker refreshes them on the same cadence).
+  setInterval(() => { if (document.getElementById('social')) loadSocial(); }, 5 * 60_000);
   setInterval(() => { if (document.getElementById('list') && window.scrollY < 300 && !document.querySelector('details[open]')) renderList(); }, 60_000);
 })();
