@@ -77,5 +77,20 @@ jobs:
         with:
           path: site
 
-      - id: deploy
+      # GitHub Pages occasionally fails transiently ("No artifacts named github-pages were found",
+      # "Deployment failed, try again later"). Retry once after a short wait instead of leaving the site stale.
+      - id: deploy_first
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait before retrying deployment
+        if: steps.deploy_first.outcome == 'failure'
+        run: sleep 45
+
+      - id: deploy_retry
+        if: steps.deploy_first.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+      - id: deploy
+        name: Report page URL
+        run: echo "page_url=${{ steps.deploy_first.outputs.page_url || steps.deploy_retry.outputs.page_url }}" >> "$GITHUB_OUTPUT"
