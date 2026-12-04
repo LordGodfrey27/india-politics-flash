@@ -3,6 +3,7 @@ import { tokens, jaccard, shingles, sha256, slug } from '../lib/text.js';
 
 const WINDOW_HOURS = 36;
 export const MATCH_THRESHOLD = 0.34;
+export const MIN_TOKEN_SIMILARITY = 0.2;
 
 const norm = (s) => String(s).toLowerCase().trim();
 export function entityKeys(e) {
@@ -25,6 +26,9 @@ export function eventScore(enr, eventTokens, eventEntities) {
     for (const x of ents) if (ee.has(x)) inter++;
     entOverlap = inter / Math.min(ents.size, ee.size);
   }
+  // Shared entities alone (e.g. two different stories that both mention "DMK") must never merge events:
+  // entity overlap only counts once the headlines themselves are similar.
+  if (tok < MIN_TOKEN_SIMILARITY) return 0.65 * tok;
   return 0.65 * tok + 0.35 * entOverlap;
 }
 

@@ -233,3 +233,18 @@ test('wire agency detection', () => {
   assert.equal(detectWireAgency({ author: 'ANI' }), 'ANI');
   assert.equal(detectWireAgency({ title: 'Ministers meet in Delhi', description: 'Appointed officials met.' }), null);
 });
+
+test('stories that only share a party name are NOT merged (no false corroboration)', async () => {
+  const db = tmpDb();
+  const a = insertFeed(db, { publisher: 'p1.com' });
+  const b = insertFeed(db, { publisher: 'p2.com' });
+  const llm = mockLlm(db, cfg, {
+    'delimitation': { headline_en: 'Tamil Nadu minister alleges DMK backed delimitation bill', entities: { people: [], parties: ['DMK'], organizations: [], locations: [] } },
+    'alliance': { headline_en: 'Rahul Gandhi comments on ties with DMK and INDIA bloc', entities: { people: ['Rahul Gandhi'], parties: ['DMK'], organizations: [], locations: [] } },
+  });
+  await processArticle(db, addArticle(db, a, { title: 'delimitation story' }), { llm, cfg });
+  const id = addArticle(db, b, { title: 'alliance story' });
+  await processArticle(db, id, { llm, cfg });
+  assert.equal(db.get('SELECT COUNT(*) c FROM news_event').c, 2);
+  assert.equal(flashOf(db, id).payload.verification_status, 'unverified_single_source');
+});

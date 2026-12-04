@@ -39,8 +39,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data
-          key: ipf-state-${{ github.run_id }}
-          restore-keys: ipf-state-
+          key: ipf-state-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ipf-state-v2-
 
       - name: Run one worker pass and build the site
         env:
@@ -68,7 +68,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: data
-          key: ipf-state-${{ github.run_id }}
+          key: ipf-state-v2-${{ github.run_id }}-${{ github.run_attempt }}
 
       - uses: actions/upload-pages-artifact@v3
         with:

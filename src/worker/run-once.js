@@ -53,6 +53,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   worker.maintenance();
   await worker.drain(); // any re-enrichment queued by maintenance
   db.run('DELETE FROM worker_heartbeat');
+  // Non-sensitive diagnostics as GitHub annotations (never prints secrets or article text).
+  if (process.env.GITHUB_ACTIONS) {
+    const since = new Date(started).toISOString();
+    const mc = db.get('SELECT COUNT(*) n, IFNULL(SUM(ok),0) ok FROM model_call WHERE at >= ?', since);
+    const lastErr = db.get('SELECT error FROM model_call WHERE ok = 0 AND at >= ? ORDER BY id DESC LIMIT 1', since);
+    const arts = Object.fromEntries(db.all('SELECT enrich_status s, COUNT(*) c FROM raw_article WHERE fetched_at >= ? GROUP BY s', since).map((r) => [r.s, r.c]));
+    const clean = (x) => String(x || '').replace(/[\r\n%]/g, ' ').slice(0, 300);
+    console.log(`::notice title=Worker pass::LLM configured=${llm.status().configured ? 'yes' : 'NO (secret LLM_API_KEY missing)'} model=${config.llmModel}; model calls ok=${mc.ok}/${mc.n}${lastErr ? `; last LLM error: ${clean(lastErr.error)}` : ''}; new articles by outcome=${clean(JSON.stringify(arts))}`);
+    for (const f of db.all("SELECT id, consecutive_failures, last_error, disabled_reason FROM feed_source WHERE id NOT LIKE 'demo-%' AND (consecutive_failures > 0 OR disabled_reason IS NOT NULL) AND is_fallback = 0")) {
+      console.log(`::warning title=Feed ${f.id}::${clean(f.disabled_reason || `${f.consecutive_failures} consecutive failures: ${f.last_error}`)}`);
+    }
+  }
   const polls = db.all('SELECT status, COUNT(*) c FROM feed_poll WHERE started_at >= ? GROUP BY status', new Date(started).toISOString());
   logger.info('run-once complete', { pollsQueued: queued, polls: Object.fromEntries(polls.map((p) => [p.status, p.c])), seconds: Math.round((Date.now() - started) / 1000) });
   if (exportPath) {
