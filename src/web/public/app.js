@@ -330,11 +330,12 @@
       if (d !== lastDay) { out.push(h('h3', { class: 'day' }, d)); lastDay = d; }
       const a = byHandle[(p.handle || '').toLowerCase()];
       out.push(h('article', { class: 'post' },
-        h('p', { class: 'meta' }, h('span', { class: 'urg' }, a ? a.name : 'Party account'), p.handle ? h('span', {}, `@${p.handle}`) : null,
+        h('p', { class: 'meta' }, h('span', { class: 'urg' }, a ? a.name : 'Official party post'), p.handle ? h('span', {}, `@${p.handle}`) : null,
           h('span', {}, p.posted_at ? `${hm(p.posted_at)} · ${ago(p.posted_at)}` : 'time unknown')),
         h('blockquote', { class: 'twitter-tweet', 'data-dnt': 'true', 'data-conversation': 'none' }, ext(p.url, 'View this post on X'))));
     }
-    box.replaceChildren(chips, note, ...out);
+    const anyHandle = (data.posts || []).some((p) => p.handle);
+    box.replaceChildren(...(anyHandle ? [chips] : []), note, ...out);
     loadXWidgets(box);
   }
 

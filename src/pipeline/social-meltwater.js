@@ -78,6 +78,7 @@ export async function pollMeltwaterSocial(db, { apiKey, searchId, accounts, fetc
   const docs = findDocuments(json);
   // Resolve unknown numeric author ids to handles via X's public oEmbed (one post per author, cached).
   const authorHandles = Object.fromEntries(db.all('SELECT author_external_id, handle FROM social_author').map((r) => [r.author_external_id, r.handle]));
+  for (const a of accounts) if (a.x_user_id) authorHandles[String(a.x_user_id)] = a.handle; // configured ids win
   const unresolved = new Map();
   for (const d of docs) {
     const aid = d.author && typeof d.author === 'object' ? d.author.external_id : null;
@@ -104,10 +105,21 @@ export async function pollMeltwaterSocial(db, { apiKey, searchId, accounts, fetc
       }
     }
   }
+  const distinctIds = [...new Set(docs.map((d) => d.author?.external_id).filter(Boolean).map(String))];
+  // The saved search is defined on the configured accounts. If it returns no more distinct authors than accounts,
+  // posts with an unresolved handle are accepted as official (the X embed shows the real author). If the search
+  // ever widens beyond that, unresolved posts are dropped again.
+  const trustScope = distinctIds.length > 0 && distinctIds.length <= accounts.length;
   let stored = 0, otherAuthors = 0, unknownAuthor = 0;
   const iso = now.toISOString();
   for (const d of docs) {
-    const m = mapDocument(d, accounts, authorHandles);
+    let m = mapDocument(d, accounts, authorHandles);
+    if (m?.skip === 'unknown_author' && trustScope) {
+      const id = String(pick(d, ['document_external_id', 'external_id']));
+      const posted = pick(d, ['document_publish_date', 'published_date', 'date', 'created_at']);
+      m = { external_id: id, handle: null, author_external_id: d.author?.external_id ? String(d.author.external_id) : null,
+        posted_at: posted && !Number.isNaN(Date.parse(posted)) ? new Date(posted).toISOString() : null, url: `https://x.com/i/status/${id}` };
+    }
     if (!m) continue;
     if (m.skip === 'unknown_author') { unknownAuthor++; continue; }
     if (m.skip) { otherAuthors++; continue; }
@@ -122,7 +134,11 @@ export async function pollMeltwaterSocial(db, { apiKey, searchId, accounts, fetc
   const keys = docs[0] ? [...Object.keys(docs[0]).slice(0, 25), ...fill] : Object.keys(json || {}).slice(0, 10);
   logger.info('meltwater social polled', { found: docs.length, stored, otherAuthors });
   const distinctAuthors = new Set(docs.map((d) => d.author?.external_id).filter(Boolean)).size;
-  return { status: 'ok', found: docs.length, stored, otherAuthors, unknownAuthor, distinctAuthors, resolvedNow, oembedDiag, keys };
+  const authorSamples = distinctIds.map((id) => {
+    const d = docs.find((x) => String(x.author?.external_id) === id);
+    return `${id}${authorHandles[id] ? `=@${authorHandles[id]}` : ''}:${docs.filter((x) => String(x.author?.external_id) === id).length} posts e.g. https://x.com/i/status/${pick(d, ['document_external_id', 'external_id'])}`;
+  });
+  return { status: 'ok', found: docs.length, stored, otherAuthors, unknownAuthor, distinctAuthors, resolvedNow, oembedDiag, trustScope, authorSamples, keys };
 }
 
 export function exportSocial(db, accounts, days = 7) {

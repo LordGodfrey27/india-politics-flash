@@ -87,3 +87,26 @@ test('numeric author ids are resolved once via X oEmbed and cached', async () =>
   assert.equal(calls.filter((u) => u.includes('oembed?')).length, oembedCalls, 'cached authors are not looked up again');
   assert.ok(exportSocial(db, accounts).posts.every((p) => p.handle === 'IYC'));
 });
+
+test('unresolved authors are trusted only while the search returns no more authors than configured accounts', async () => {
+  const now = new Date();
+  const mk = (n) => Array.from({ length: n }, (_, i) => ({ external_id: `18600000000000010${10 + i}`, published_date: now.toISOString(), author: { external_id: String(500 + i) } }));
+  const run = async (docs) => {
+    const db = tmpDb();
+    const fetchImpl = async (url) => url.endsWith('/robots.txt') ? new Response('User-agent: *\nDisallow: /', { status: 200 })
+      : new Response(JSON.stringify({ result: { documents: docs } }), { status: 200 });
+    return pollMeltwaterSocial(db, { apiKey: 'k', searchId: '1', accounts, fetchImpl, now });
+  };
+  const ok = await run(mk(3));
+  assert.equal(ok.trustScope, true);
+  assert.equal(ok.stored, 3);
+  const wide = await run(mk(5));
+  assert.equal(wide.trustScope, false);
+  assert.equal(wide.stored, 0);
+  // configured x_user_id maps authors to handles
+  const db = tmpDb();
+  const r = await pollMeltwaterSocial(db, { apiKey: 'k', searchId: '1', accounts: [{ ...accounts[0], x_user_id: '500' }, accounts[1], accounts[2]], now,
+    fetchImpl: async (url) => url.endsWith('/robots.txt') ? new Response('User-agent: *\nDisallow: /') : new Response(JSON.stringify({ result: { documents: mk(1) } })) });
+  assert.equal(r.stored, 1);
+  assert.equal(exportSocial(db, accounts).posts[0].handle, 'INCIndia');
+});
