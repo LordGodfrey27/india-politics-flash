@@ -32,6 +32,11 @@ export function mapDocument(d, accounts) {
     : (Array.isArray(d.author) ? d.author[0] : null)) || (d.document_authors || d.authors || [])[0] || {};
   let handle = pick(author, ['author_handle', 'handle', 'screen_name', 'username', 'author_screen_name', 'user_name']);
   if (!handle && typeof d.author === 'string') handle = d.author;
+  if (!handle) {
+    const prof = pick(author, ['profile_url', 'author_profile_url', 'url']);
+    const m = typeof prof === 'string' && prof.match(/(?:x|twitter)\.com\/(?:#!\/)?@?([A-Za-z0-9_]{1,15})(?:[/?#]|$)/);
+    if (m && !['i', 'intent', 'home', 'search'].includes(m[1].toLowerCase())) handle = m[1];
+  }
   const url = pick(d, ['document_url', 'url']);
   if (!handle && typeof url === 'string') { const m = url.match(/(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\//); if (m) handle = m[1]; }
   handle = handle ? String(handle).replace(/^@/, '') : null;
@@ -77,8 +82,11 @@ export async function pollMeltwaterSocial(db, { apiKey, searchId, accounts, fetc
       'x', m.external_id, m.handle, m.author_external_id, m.posted_at, m.url, iso);
     stored += r.changes;
   }
-  const a0 = docs[0] && docs[0].author && typeof docs[0].author === 'object' ? Object.keys(docs[0].author).slice(0, 15).map((k) => `author.${k}`) : [];
-  const keys = docs[0] ? [...Object.keys(docs[0]).slice(0, 25), ...a0] : Object.keys(json || {}).slice(0, 10);
+  // Which author fields carry values (yes/no only; never the values themselves)
+  const filled = (k) => docs.filter((d) => d.author && d.author[k] !== undefined && d.author[k] !== null && d.author[k] !== '').length;
+  const fill = docs.length && docs[0].author && typeof docs[0].author === 'object'
+    ? Object.keys(docs[0].author).map((k) => `author.${k}:${filled(k)}/${docs.length}`) : [];
+  const keys = docs[0] ? [...Object.keys(docs[0]).slice(0, 25), ...fill] : Object.keys(json || {}).slice(0, 10);
   logger.info('meltwater social polled', { found: docs.length, stored, otherAuthors });
   return { status: 'ok', found: docs.length, stored, otherAuthors, unknownAuthor, keys };
 }

@@ -55,3 +55,9 @@ test('Meltwater v3 "author" object shape is understood', () => {
   assert.equal(m.url, 'https://x.com/AamAadmiParty/status/1860000000000000009');
   assert.equal(mapDocument({ external_id: '1860000000000000010', author: { handle: 'BJP4India' } }, accounts).skip, 'other_author');
 });
+
+test('handle is recovered from the author profile URL', () => {
+  const m = mapDocument({ external_id: '1860000000000000011', author: { handle: null, profile_url: 'https://twitter.com/INCIndia', external_id: '5' } }, accounts);
+  assert.equal(m.handle, 'INCIndia');
+  assert.equal(mapDocument({ external_id: '1860000000000000012', author: { profile_url: 'https://x.com/SomeoneElse' } }, accounts).skip, 'other_author');
+});
