@@ -205,3 +205,9 @@ test('public read API allows cross-origin reads; admin and metrics do not', asyn
   assert.equal((await fetch(base + '/admin/api/me')).headers.get('access-control-allow-origin'), null);
   assert.equal((await fetch(base + '/api/metrics')).headers.get('access-control-allow-origin'), null);
 });
+
+test('flashes are ordered by first report time (newest first), not by latest update', async () => {
+  const r = await j('/api/flashes?limit=100');
+  const t = r.body.flashes.map((f) => Date.parse(f.published_at || f.updated_at));
+  for (let i = 1; i < t.length; i++) assert.ok(t[i - 1] >= t[i], `item ${i} out of order`);
+});

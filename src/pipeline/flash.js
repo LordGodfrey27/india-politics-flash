@@ -89,7 +89,8 @@ export async function buildFlash(db, eventId, { llm = null, cfg = {}, reason = '
   let urgency = sources.map((s) => s.enr.urgency || 'routine').sort((a, b) => URG_RANK[a] - URG_RANK[b])[0];
   const groups = new Set(sources.map((s) => s.independent_group));
   if (urgency === 'routine' && groups.size >= 3) urgency = 'developing';
-  const latest = sources.reduce((m, s) => (String(s.published_at || s.fetched_at) > m ? String(s.published_at || s.fetched_at) : m), '');
+  // Order and group by when the story first broke, so a day's banner only holds that day's stories.
+  const firstReport = sources.reduce((m, s) => { const t = String(s.published_at || s.fetched_at); return !m || t < m ? t : m; }, '');
 
   const override = event.override_json ? JSON.parse(event.override_json) : {};
   const srcRef = (s) => ({ id: s.fid, name: s.source_name ? `${s.source_name} (via Google News)` : s.feed_name, tier: s.feed_tier, url: s.url });
@@ -149,7 +150,7 @@ export async function buildFlash(db, eventId, { llm = null, cfg = {}, reason = '
     sources: `|${[payload.source.id, ...payload.related_sources.map((r) => r.id)].join('|')}|`,
     search_text: [payload.headline_en, payload.summary_en, payload.original_headline, ...Object.values(payload.entities).flat(),
       payload.source.name, ...payload.related_sources.map((r) => r.name)].join(' ').toLowerCase(),
-    sort_at: latest || payload.updated_at,
+    sort_at: payload.published_at || firstReport || payload.updated_at,
   };
   return db.tx(() => {
     const seq = nextSeq(db);

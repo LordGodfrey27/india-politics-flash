@@ -125,6 +125,9 @@
     txt.textContent = stale ? 'Delayed' : live ? `Live${last ? ` · updated ${ago(last)}` : ''}` : state.mode === 'offline' ? 'Offline' : 'Connecting';
   }
 
+  // Fallback text used when no AI summary exists; not worth showing on every card.
+  const isPlaceholderSummary = (f) => !f.ai_generated && /AI summary is unavailable|English translation is pending/.test(f.summary_en || '');
+
   // ── Flash ──
   function flashItem(f, { detail = false } = {}) {
     const strong = (f.caveat && /UNVERIFIED high-stakes/.test(f.caveat)) || f.verification_status === 'disputed';
@@ -158,7 +161,7 @@
           f.is_demo ? h('span', { class: 'demo', title: 'Fictional sample data, not news' }, 'Demo') : null,
           ...matchedKeywords(f).slice(0, 3).map((k) => h('span', { class: 'kw-hit', title: 'Matches a tracked keyword' }, k))),
         h('h2', { id: `h-${f.event_key}` }, detail ? f.headline_en : h('a', { href: `/flash/${encodeURIComponent(f.event_key)}` }, f.headline_en)),
-        h('p', { class: 'summary' }, f.summary_en),
+        isPlaceholderSummary(f) ? null : h('p', { class: 'summary' }, f.summary_en),
         strong ? h('p', { class: 'caution' }, f.caveat) : null,
         detail ? more : h('details', {}, h('summary', {}, 'Details'), more)));
   }
@@ -210,6 +213,8 @@
     } else {
       const out = [];
       let lastDay = null;
+      const when = (f) => Date.parse(f.published_at || f.updated_at) || 0;
+      state.flashes.sort((a, b) => when(b) - when(a));
       for (const f of state.flashes) {
         const d = dayLabel(f.published_at || f.updated_at);
         if (d !== lastDay) { out.push(h('h3', { class: 'day' }, d)); lastDay = d; }
