@@ -1,0 +1,71 @@
+// Article processing: relevance prefilter -> enrichment (LLM or fallback) -> clustering -> flash build.
+import { heuristicRelevance, fallbackEnrichment, detectWireAgency } from './classify.js';
+import { ENRICH_SCHEMA } from '../lib/schema.js';
+import { ENRICH_SYSTEM, LlmUnavailable } from './llm.js';
+import { assignEvent } from './cluster.js';
+import { buildFlash } from './flash.js';
+import { logger } from '../lib/logger.js';
+import { languageName } from './classify.js';
+
+export const LLM_RELEVANCE_THRESHOLD = 0.5;
+export const FALLBACK_RELEVANCE_THRESHOLD = 0.25;
+
+export async function enrichArticle(article, feed, llm) {
+  if (llm?.available) {
+    const user = [
+      `Publisher: ${feed.name}`, `Language: ${languageName(article.language)} (${article.language})`,
+      `Published: ${article.published_at || 'unknown'}`, `Headline: ${article.title}`,
+      article.description ? `Teaser: ${article.description.slice(0, 600)}` : 'Teaser: (none)',
+      article.author ? `Byline: ${article.author}` : '',
+    ].filter(Boolean).join('\n');
+    try {
+      const { value } = await llm.structured({ purpose: 'enrich_article', system: ENRICH_SYSTEM, user, schema: ENRICH_SCHEMA, ref: `article:${article.id}` });
+      // Deterministic wire detection backs up the model.
+      value.wire_agency = value.wire_agency || detectWireAgency(article);
+      return { enr: value, mode: 'done' };
+    } catch (e) {
+      logger.warn('LLM enrichment failed; using fallback', { article: article.id, error: e.message, kind: e.name });
+      if (!(e instanceof LlmUnavailable) && e.name !== 'LlmInvalidOutput') throw e;
+    }
+  }
+  return { enr: fallbackEnrichment(article, feed.name), mode: 'fallback' };
+}
+
+/**
+ * Idempotent: safe to run more than once for the same article.
+ * @returns {Promise<{outcome:string, eventId?:number, flash?:any}>}
+ */
+export async function processArticle(db, articleId, { llm, cfg = {}, reenrich = false } = {}) {
+  const a = db.get('SELECT * FROM raw_article WHERE id = ?', articleId);
+  if (!a) return { outcome: 'missing' };
+  const feed = db.get('SELECT * FROM feed_source WHERE id = ?', a.feed_id);
+  if (['irrelevant', 'too_old'].includes(a.enrich_status) && !reenrich) return { outcome: a.enrich_status };
+
+  if (a.event_id && !reenrich) {
+    const flash = await buildFlash(db, a.event_id, { llm, cfg, reason: 'reprocess' });
+    return { outcome: 'already_processed', eventId: a.event_id, flash };
+  }
+
+  // Cheap prefilter before spending model tokens.
+  const h = heuristicRelevance({ ...a, beat: feed.beat });
+  if (!reenrich && h.score === 0 && (h.nonPolitical.length || !llm?.available || a.language === 'en')) {
+    db.run("UPDATE raw_article SET enrich_status='irrelevant', relevance=0 WHERE id=?", a.id);
+    return { outcome: 'irrelevant' };
+  }
+
+  const { enr, mode } = await enrichArticle(a, feed, llm);
+  const threshold = mode === 'done' ? LLM_RELEVANCE_THRESHOLD : FALLBACK_RELEVANCE_THRESHOLD;
+  if (enr.politics_relevance < threshold) {
+    db.run("UPDATE raw_article SET enrich_status='irrelevant', relevance=?, enrichment_json=? WHERE id=?", enr.politics_relevance, JSON.stringify(enr), a.id);
+    return { outcome: 'irrelevant' };
+  }
+  db.run('UPDATE raw_article SET enrich_status=?, relevance=?, enrichment_json=? WHERE id=?', mode, enr.politics_relevance, JSON.stringify(enr), a.id);
+
+  let eventId = a.event_id;
+  if (!eventId) {
+    const fresh = db.get('SELECT * FROM raw_article WHERE id = ?', a.id);
+    ({ eventId } = assignEvent(db, fresh, enr));
+  }
+  const flash = await buildFlash(db, eventId, { llm, cfg, reason: reenrich ? 're_enriched' : 'new_source' });
+  return { outcome: mode, eventId, flash };
+}

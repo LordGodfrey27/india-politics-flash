@@ -1,0 +1,11 @@
+# Continuous replication of the SQLite database. Credentials come from .env.litestream
+# (LITESTREAM_ACCESS_KEY_ID / LITESTREAM_SECRET_ACCESS_KEY), never from this file.
+dbs:
+  - path: /data/ipf.sqlite
+    replicas:
+      - type: s3
+        bucket: REPLACE-with-backup-bucket
+        path: india-politics-flash
+        endpoint: REPLACE-with-s3-endpoint   # e.g. an S3-compatible endpoint in an Indian region
+        retention: 720h
+        snapshot-interval: 6h

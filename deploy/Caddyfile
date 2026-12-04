@@ -1,0 +1,14 @@
+# Replace with your domain; DNS A/AAAA records must point at this VM before first start.
+flash.example.in {
+	encode gzip
+	# Server-sent events must not be buffered
+	@sse path /api/stream
+	reverse_proxy @sse web:3000 {
+		flush_interval -1
+	}
+	reverse_proxy web:3000
+	log {
+		output stdout
+		format json
+	}
+}

@@ -1,0 +1,69 @@
+# Local reproducibility:      docker compose up --build
+# Production (single VM):      docker compose --profile prod up -d --build
+services:
+  migrate:
+    build: .
+    command: ["node", "--disable-warning=ExperimentalWarning", "src/db/migrate.js"]
+    env_file: .env
+    environment: { DATABASE_PATH: /data/ipf.sqlite }
+    volumes: [data:/data]
+    restart: "no"
+
+  web:
+    build: .
+    command: ["node", "--disable-warning=ExperimentalWarning", "src/web/server.js"]
+    env_file: .env
+    environment: { DATABASE_PATH: /data/ipf.sqlite, PORT: "3000" }
+    volumes: [data:/data]
+    ports: ["127.0.0.1:3000:3000"]   # only Caddy (or you, locally) talks to it
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    stop_grace_period: 10s
+
+  worker:
+    build: .
+    command: ["node", "--disable-warning=ExperimentalWarning", "src/worker/index.js"]
+    env_file: .env
+    environment: { DATABASE_PATH: /data/ipf.sqlite }
+    volumes: [data:/data]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "--disable-warning=ExperimentalWarning", "scripts/worker-health.js"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 30s   # worker drains in-flight jobs and releases leases on SIGTERM
+
+  caddy:                      # automatic HTTPS (Let's Encrypt) + reverse proxy
+    profiles: ["prod"]
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+    restart: unless-stopped
+
+  litestream:                 # continuous SQLite backup to S3-compatible storage
+    profiles: ["prod"]
+    image: litestream/litestream:0.3
+    command: ["replicate"]
+    env_file: .env.litestream
+    volumes:
+      - data:/data
+      - ./deploy/litestream.yml:/etc/litestream.yml:ro
+    depends_on: [migrate]
+    restart: unless-stopped
+
+volumes:
+  data:
+  caddy_data:
+  caddy_config:

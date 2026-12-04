@@ -1,0 +1,351 @@
+// India Politics Flash — public client (minimal single-column live page).
+// All feed-derived text is inserted with textContent; no innerHTML.
+(() => {
+  'use strict';
+  const TZ = 'Asia/Kolkata';
+  const TOPIC_LABEL = {
+    elections: 'Elections', parliament_government: 'Parliament & government', parties_leaders: 'Parties & leaders', state_politics: 'State politics',
+    courts_institutions: 'Courts & institutions', protests: 'Protests', international: 'International', policy_economy: 'Policy & economy',
+    security: 'Security', other_politics: 'Politics',
+  };
+  const VER_LABEL = { unverified_single_source: 'Unverified', corroborated: 'Corroborated', officially_confirmed: 'Officially confirmed', disputed: 'Disputed' };
+  const VER_LONG = {
+    unverified_single_source: 'Unverified — single independent source', corroborated: 'Corroborated — two or more independent sources',
+    officially_confirmed: 'Officially confirmed — official record attached', disputed: 'Disputed — credible sources conflict',
+  };
+  const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
+  const FILTER_KEYS = ['q', 'from', 'to', 'state', 'party', 'topic', 'source', 'language', 'verification', 'urgency'];
+
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    return el;
+  }
+  const safeHref = (u) => (/^https?:\/\//i.test(u || '') ? u : '#');
+  const ext = (href, ...kids) => h('a', { href: safeHref(href), target: '_blank', rel: 'noopener noreferrer nofollow' }, ...kids);
+  const fmt = (iso) => {
+    if (!iso) return 'unknown';
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? 'unknown'
+      : new Intl.DateTimeFormat('en-IN', { timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(d) + ' IST';
+  };
+  const hm = (iso) => (iso ? new Intl.DateTimeFormat('en-IN', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)) : '—');
+  const ago = (iso) => {
+    if (!iso) return '';
+    const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m}m ago`;
+    const hr = Math.round(m / 60);
+    return hr < 48 ? `${hr}h ago` : `${Math.round(hr / 24)}d ago`;
+  };
+  const dayLabel = (iso) => {
+    if (!iso) return 'Time unknown';
+    const f = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
+    const d = f(new Date(iso)), today = f(new Date()), yest = f(new Date(Date.now() - 86400_000));
+    if (d === today) return 'Today';
+    if (d === yest) return 'Yesterday';
+    return new Intl.DateTimeFormat('en-IN', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
+  };
+  async function api(path) {
+    const r = await fetch(path, { headers: { accept: 'application/json' } });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
+    return r.json();
+  }
+
+  const state = { filters: {}, filtersOpen: false, cursor: null, flashes: [], keys: new Set(), status: null, mode: 'connecting', facets: null, pendingNew: 0 };
+  const app = document.getElementById('app');
+
+  function readUrl() {
+    const p = new URLSearchParams(location.search);
+    state.filters = {};
+    for (const k of FILTER_KEYS) if (p.get(k)) state.filters[k] = p.get(k);
+    state.filtersOpen = Object.keys(state.filters).some((k) => k !== 'q');
+  }
+  function writeUrl() {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(state.filters)) if (v) p.set(k, v);
+    history.replaceState(null, '', `${location.pathname}${p.toString() ? `?${p}` : ''}`);
+  }
+  const queryString = (extra = {}) => {
+    const p = new URLSearchParams({ ...state.filters, ...extra });
+    for (const [k, v] of [...p]) if (!v) p.delete(k);
+    return p.toString();
+  };
+
+  // ── Header: wordmark, quiet live status, clock. Staleness is plain text, not a band. ──
+  function header() {
+    const clock = h('span', { class: 'clock' });
+    const tick = () => { clock.textContent = new Intl.DateTimeFormat('en-IN', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()) + ' IST'; };
+    tick(); setInterval(tick, 15_000);
+    return h('header', { class: 'top' },
+      h('a', { class: 'brand', href: '/' }, 'India Politics Flash'),
+      h('span', { class: 'status', id: 'status' }, h('span', { class: 'dot', id: 'dot', 'aria-hidden': 'true' }), h('span', { id: 'status-text' }, 'Connecting')),
+      clock);
+  }
+  function stateLine() {
+    return h('p', { class: 'stale', id: 'stale', role: 'status', hidden: true });
+  }
+  function applyStatus(s) {
+    state.status = s;
+    const el = document.getElementById('stale');
+    if (el) {
+      el.hidden = !s.stale;
+      if (s.stale) {
+        const last = s.ingest?.last_successful_poll_at;
+        el.textContent = `Stale data — ${!s.worker_ok ? 'the update service is not reporting' : 'feeds have not updated recently'}. Last update: ${last ? `${fmt(last)} (${ago(last)})` : 'none yet'}.`;
+      }
+    }
+    renderStatus();
+  }
+  function setMode(mode) { state.mode = mode; renderStatus(); }
+  function renderStatus() {
+    const dot = document.getElementById('dot'), txt = document.getElementById('status-text');
+    if (!dot || !txt) return;
+    const stale = state.status?.stale;
+    dot.className = `dot ${stale ? 'is-stale' : state.mode === 'stream' || state.mode === 'polling' ? 'is-live' : ''}`;
+    txt.textContent = stale ? 'Delayed' : state.mode === 'stream' ? 'Live' : state.mode === 'polling' ? 'Live' : state.mode === 'offline' ? 'Offline' : 'Connecting';
+  }
+
+  // ── Flash ──
+  function flashItem(f, { detail = false } = {}) {
+    const strong = (f.caveat && /UNVERIFIED high-stakes/.test(f.caveat)) || f.verification_status === 'disputed';
+    const loc = [...f.states, ...f.entities.locations.filter((l) => !f.states.includes(l))].slice(0, 4);
+    const ents = [...f.entities.people, ...f.entities.parties, ...f.entities.organizations].slice(0, 8);
+    const showOrig = f.original_language !== 'en' || f.original_headline !== f.headline_en;
+    const sources = [f.source, ...f.related_sources];
+    const row = (k, ...v) => h('div', { class: 'row' }, h('dt', {}, k), h('dd', {}, ...v));
+    const more = h('dl', { class: 'facts' },
+      row('Why it matters', f.why_it_matters || 'Unknown.'),
+      showOrig ? row(`Original (${LANG_LABEL[f.original_language] || f.original_language})`, h('span', { lang: f.original_language }, f.original_headline)) : null,
+      row('Published', f.published_at ? fmt(f.published_at) : 'unknown'),
+      row('Event time', f.event_at ? fmt(f.event_at) : 'unknown'),
+      row('Last updated', `${fmt(f.updated_at)} · revision ${f.revision}`),
+      row('Location', loc.length ? loc.join(', ') : 'unknown'),
+      ents.length ? row('Entities', ents.join(', ')) : null,
+      row('Topic', f.topics.map((t) => TOPIC_LABEL[t] || t).join(', ')),
+      row('Verification', VER_LONG[f.verification_status]),
+      row(sources.length > 1 ? `Sources (${sources.length})` : 'Source', h('span', { class: 'srcs' }, ...sources.map((s, i) => [i ? ', ' : '', ext(s.url, s.name)]))),
+      f.caveat && !strong ? row('Note', f.caveat) : null,
+      !detail ? row('', h('a', { href: `/flash/${encodeURIComponent(f.event_key)}` }, 'Full record and revision history')) : null);
+    return h('article', { class: `flash${f.urgency === 'breaking' ? ' breaking' : ''}`, 'data-key': f.event_key, 'aria-labelledby': `h-${f.event_key}` },
+      h('time', { class: 'when', datetime: f.published_at || '' }, hm(f.published_at)),
+      h('div', { class: 'body' },
+        h('p', { class: 'meta' },
+          f.urgency !== 'routine' ? h('span', { class: `urg ${f.urgency}` }, f.urgency === 'breaking' ? 'Breaking' : 'Developing') : null,
+          h('span', {}, f.source.name + (f.related_sources.length ? ` +${f.related_sources.length}` : '')),
+          h('span', { class: `ver v-${f.verification_status}`, title: VER_LONG[f.verification_status] }, VER_LABEL[f.verification_status]),
+          f.published_at ? h('span', {}, ago(f.published_at)) : h('span', {}, 'time unknown'),
+          f.is_demo ? h('span', { class: 'demo', title: 'Fictional sample data, not news' }, 'Demo') : null),
+        h('h2', { id: `h-${f.event_key}` }, detail ? f.headline_en : h('a', { href: `/flash/${encodeURIComponent(f.event_key)}` }, f.headline_en)),
+        h('p', { class: 'summary' }, f.summary_en),
+        strong ? h('p', { class: 'caution' }, f.caveat) : null,
+        detail ? more : h('details', {}, h('summary', {}, 'Details'), more)));
+  }
+
+  // ── Search + filters (one quiet line) ──
+  function controls() {
+    const fc = state.facets || { topics: {}, states: {}, parties: {}, sources: {} };
+    const opts = (obj, cur, label = (k) => k) => {
+      const list = Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k]) => [k, label(k)]);
+      return cur && !list.some(([k]) => k === cur) ? [[cur, label(cur)], ...list] : list;
+    };
+    const sel = (key, label, options) => h('label', {}, h('span', {}, label),
+      h('select', { onchange: (e) => setFilter(key, e.target.value) }, h('option', { value: '' }, 'Any'),
+        ...options.map(([v, l]) => h('option', { value: v, selected: state.filters[key] === v }, l))));
+    const n = Object.keys(state.filters).filter((k) => k !== 'q').length;
+    let t;
+    const panel = h('div', { class: 'filters', hidden: !state.filtersOpen },
+      h('label', {}, h('span', {}, 'From'), h('input', { type: 'date', value: state.filters.from || '', onchange: (e) => setFilter('from', e.target.value) })),
+      h('label', {}, h('span', {}, 'To'), h('input', { type: 'date', value: state.filters.to || '', onchange: (e) => setFilter('to', e.target.value) })),
+      sel('state', 'State', opts(fc.states, state.filters.state)),
+      sel('party', 'Party', opts(fc.parties, state.filters.party)),
+      sel('topic', 'Topic', Object.entries(TOPIC_LABEL)),
+      sel('source', 'Source', opts(fc.sources, state.filters.source)),
+      sel('language', 'Language', Object.entries(LANG_LABEL)),
+      sel('verification', 'Verification', Object.entries(VER_LABEL)),
+      sel('urgency', 'Urgency', [['breaking', 'Breaking'], ['developing', 'Developing'], ['routine', 'Routine']]),
+      n ? h('button', { type: 'button', class: 'text', onclick: () => { state.filters = state.filters.q ? { q: state.filters.q } : {}; render(); } }, 'Clear filters') : null);
+    return h('form', { class: 'controls', role: 'search', onsubmit: (e) => e.preventDefault() },
+      h('div', { class: 'searchline' },
+        h('input', { type: 'search', 'aria-label': 'Search', placeholder: 'Search', value: state.filters.q || '', maxlength: '100',
+          oninput: (e) => { clearTimeout(t); t = setTimeout(() => setFilter('q', e.target.value.trim()), 350); } }),
+        h('button', { type: 'button', class: 'text', 'aria-expanded': String(state.filtersOpen),
+          onclick: (e) => { state.filtersOpen = !state.filtersOpen; panel.hidden = !state.filtersOpen; e.currentTarget.setAttribute('aria-expanded', String(state.filtersOpen)); } },
+        n ? `Filters (${n})` : 'Filters')),
+      panel);
+  }
+  function setFilter(k, v) {
+    if (v) state.filters[k] = v; else delete state.filters[k];
+    writeUrl();
+    load(true);
+  }
+
+  // ── List grouped by IST day ──
+  function renderList() {
+    const list = document.getElementById('list');
+    if (!list) return;
+    if (!state.flashes.length) {
+      list.replaceChildren(h('p', { class: 'empty' }, Object.keys(state.filters).length ? 'Nothing matches these filters.' : 'No flashes yet.'));
+    } else {
+      const out = [];
+      let lastDay = null;
+      for (const f of state.flashes) {
+        const d = dayLabel(f.published_at || f.updated_at);
+        if (d !== lastDay) { out.push(h('h3', { class: 'day' }, d)); lastDay = d; }
+        out.push(flashItem(f));
+      }
+      list.replaceChildren(...out);
+    }
+    const more = document.getElementById('more');
+    if (more) more.hidden = !state.cursor;
+  }
+
+  let loadToken = 0;
+  async function load(reset) {
+    const token = ++loadToken;
+    const list = document.getElementById('list');
+    if (reset && list && !state.flashes.length) list.replaceChildren(h('p', { class: 'empty' }, 'Loading…'));
+    try {
+      const [r, fc] = await Promise.all([
+        api(`/api/flashes?${queryString({ limit: 30, ...(reset ? {} : { before: state.cursor }) })}`),
+        reset ? api(`/api/facets?${queryString()}`) : Promise.resolve(state.facets),
+      ]);
+      if (token !== loadToken) return;
+      const facetsChanged = JSON.stringify(fc) !== JSON.stringify(state.facets);
+      state.facets = fc;
+      state.flashes = reset ? r.flashes : [...state.flashes, ...r.flashes];
+      state.keys = new Set(state.flashes.map((f) => `${f.event_key}:${f.revision}`));
+      state.cursor = r.next_cursor;
+      state.pendingNew = 0;
+      const pill = document.getElementById('pill'); if (pill) pill.hidden = true;
+      if (facetsChanged && reset && document.activeElement?.type !== 'search') {
+        const c = document.querySelector('.controls'); if (c) c.replaceWith(controls());
+      }
+      renderList();
+    } catch (e) {
+      if (list) list.replaceChildren(h('p', { class: 'empty error', role: 'alert' }, `Could not load flashes (${e.message}).`));
+    }
+  }
+
+  async function refreshTop() {
+    try {
+      const r = await api(`/api/flashes?${queryString({ limit: 30 })}`);
+      const fresh = r.flashes.filter((f) => !state.keys.has(`${f.event_key}:${f.revision}`));
+      if (!fresh.length) return;
+      if (window.scrollY > 300) {
+        state.pendingNew += fresh.length;
+        const pill = document.getElementById('pill');
+        if (pill) { pill.hidden = false; pill.textContent = `${state.pendingNew} new`; }
+        return;
+      }
+      const freshKeys = new Set(fresh.map((f) => f.event_key));
+      state.flashes = [...r.flashes, ...state.flashes.filter((f) => !r.flashes.some((x) => x.event_key === f.event_key))];
+      state.keys = new Set(state.flashes.map((f) => `${f.event_key}:${f.revision}`));
+      renderList();
+      for (const el of document.querySelectorAll('.flash')) if (freshKeys.has(el.dataset.key)) el.classList.add('fresh');
+    } catch { /* retried on next event */ }
+  }
+
+  function footer() {
+    return h('footer', { class: 'foot' },
+      h('p', {}, 'Headlines link to the original publishers; article text is not republished. English summaries are machine-assisted — check the source. ',
+        'Items marked Demo are fictional samples.'),
+      h('p', {}, h('a', { href: '/sources' }, 'Sources & status'), ' · ', h('a', { href: '/api/flashes' }, 'API')));
+  }
+
+  function render() {
+    writeUrl();
+    app.replaceChildren(h('div', { class: 'page' }, header(), stateLine(),
+      h('main', {},
+        controls(),
+        h('button', { class: 'pill', id: 'pill', hidden: true, onclick: () => { window.scrollTo({ top: 0 }); load(true); } }),
+        h('div', { id: 'list', 'aria-live': 'polite' }),
+        h('button', { class: 'text more', id: 'more', hidden: true, onclick: () => load(false) }, 'Older flashes')),
+      footer()));
+    if (state.status) applyStatus(state.status); else renderStatus();
+    load(true);
+  }
+
+  // ── Detail ──
+  async function renderDetail(key) {
+    app.replaceChildren(h('div', { class: 'page' }, header(), stateLine(), h('main', { id: 'detail' }, h('p', { class: 'empty' }, 'Loading…')), footer()));
+    const box = document.getElementById('detail');
+    const back = h('p', { class: 'back' }, h('a', { href: '/' }, '← Live'));
+    try {
+      const d = await api(`/api/flashes/${encodeURIComponent(key)}`);
+      const revs = h('ol', { class: 'revs' }, ...d.revisions.map((r) => h('li', {},
+        h('span', {}, `Revision ${r.revision} · ${r.reason.replace(/_/g, ' ')}`),
+        h('small', {}, `${fmt(r.created_at)} · ${r.actor}${r.model ? ` · ${r.model}` : ''}`))));
+      if (d.flash.status === 'retracted') {
+        box.replaceChildren(back, h('p', { class: 'empty' }, 'This flash was retracted by an editor.'), h('h3', { class: 'day' }, 'History'), revs);
+        return;
+      }
+      const f = d.flash;
+      document.title = `${f.headline_en} — India Politics Flash`;
+      box.replaceChildren(back, flashItem(f, { detail: true }),
+        h('h3', { class: 'day' }, 'Reports'),
+        h('ul', { class: 'reports' }, ...[{ ...f.source, headline: f.original_headline, published_at: f.published_at, independent_group: 'primary' }, ...f.related_sources].map((s) =>
+          h('li', {}, ext(s.url, s.headline), h('small', {}, `${s.name} · ${fmt(s.published_at)} · independence group: ${s.independent_group}`)))),
+        h('h3', { class: 'day' }, 'History'), revs);
+    } catch (e) {
+      box.replaceChildren(back, h('p', { class: 'empty error' }, `Could not load this flash (${e.message}).`));
+    }
+  }
+
+  // ── Sources & status (linked from footer only) ──
+  async function renderSources() {
+    app.replaceChildren(h('div', { class: 'page' }, header(), stateLine(), h('main', { id: 'src' }, h('p', { class: 'empty' }, 'Loading…')), footer()));
+    const box = document.getElementById('src');
+    try {
+      const [src, st] = await Promise.all([api('/api/sources'), api('/api/status')]);
+      applyStatus(st);
+      box.replaceChildren(h('p', { class: 'back' }, h('a', { href: '/' }, '← Live')),
+        h('h3', { class: 'day' }, 'Status'),
+        h('dl', { class: 'facts' },
+          h('div', { class: 'row' }, h('dt', {}, 'Update service'), h('dd', {}, st.worker_ok ? 'Running' : 'Not reporting')),
+          h('div', { class: 'row' }, h('dt', {}, 'Last feed update'), h('dd', {}, st.ingest?.last_successful_poll_at ? `${fmt(st.ingest.last_successful_poll_at)} (${ago(st.ingest.last_successful_poll_at)})` : 'none yet')),
+          h('div', { class: 'row' }, h('dt', {}, 'Healthy feeds'), h('dd', {}, `${st.feeds.healthy} of ${st.feeds.enabled}`)),
+          h('div', { class: 'row' }, h('dt', {}, 'Data'), h('dd', {}, st.stale ? 'Stale' : 'Fresh'))),
+        h('h3', { class: 'day' }, 'Sources'),
+        h('ul', { class: 'reports' }, ...src.sources.map((s) => h('li', {}, ext(s.url, s.name),
+          h('small', {}, `${LANG_LABEL[s.language] || s.language} · ${s.tier} tier · ${s.enabled ? s.health : 'disabled'}${s.last_success_at ? ` · updated ${ago(s.last_success_at)}` : ''}`)))),
+        h('p', { class: 'note' }, 'Tier is an editorial classification, not a fact check. Outlets with the same owner count as one source for verification.'));
+    } catch (e) {
+      box.replaceChildren(h('p', { class: 'empty error' }, `Could not load sources (${e.message}).`));
+    }
+  }
+
+  // ── Realtime: SSE, polling fallback ──
+  let pollTimer = null, refreshTimer = null, sseFailures = 0;
+  const scheduleRefresh = () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => { if (document.getElementById('list')) refreshTop(); }, 1200); };
+  function startPolling() {
+    if (pollTimer) return;
+    setMode('polling');
+    const tick = async () => { try { applyStatus(await api('/api/status')); scheduleRefresh(); if (state.mode === 'offline') setMode('polling'); } catch { setMode('offline'); } };
+    tick();
+    pollTimer = setInterval(tick, 60_000);
+  }
+  function connect() {
+    if (!('EventSource' in window)) return startPolling();
+    const es = new EventSource('/api/stream');
+    es.addEventListener('open', () => { sseFailures = 0; setMode('stream'); if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } });
+    es.addEventListener('status', (e) => { try { applyStatus(JSON.parse(e.data)); } catch { /* ignore */ } });
+    es.addEventListener('flash', scheduleRefresh);
+    es.addEventListener('error', () => { if (++sseFailures >= 3) { es.close(); startPolling(); setTimeout(() => { sseFailures = 0; connect(); }, 5 * 60_000); } });
+  }
+
+  readUrl();
+  const m = location.pathname.match(/^\/flash\/(.+)$/);
+  if (m) renderDetail(decodeURIComponent(m[1]));
+  else if (location.pathname === '/sources') renderSources();
+  else render();
+  api('/api/status').then(applyStatus).catch(() => {});
+  connect();
+  setInterval(() => { if (document.getElementById('list') && window.scrollY < 300 && !document.querySelector('details[open]')) renderList(); }, 60_000);
+})();

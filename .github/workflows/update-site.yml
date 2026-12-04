@@ -1,0 +1,78 @@
+# India Politics Flash — free hosting on GitHub.
+# Every ~10 minutes GitHub Actions runs one pass of the real worker (all catalog feeds, robots.txt, ETag/Last-Modified,
+# dedupe, clustering, evidence-based verification, optional LLM), then publishes the site to GitHub Pages.
+# The worker database is kept in the (non-public) Actions cache, never committed, so publisher teasers are not republished.
+# One-time setup: Settings -> Pages -> Source: "GitHub Actions".  Optional: Settings -> Secrets -> Actions -> LLM_API_KEY.
+name: Update site
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # GitHub may delay scheduled runs under load
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ipf-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Restore worker state
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: ipf-state-${{ github.run_id }}
+          restore-keys: ipf-state-
+
+      - name: Run one worker pass and build the site
+        env:
+          NODE_ENV: production
+          DATABASE_PATH: ./data/ipf.sqlite
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'claude-haiku-5-5' }}
+          LLM_INPUT_USD_PER_MTOK: ${{ vars.LLM_INPUT_USD_PER_MTOK || '1' }}
+          LLM_OUTPUT_USD_PER_MTOK: ${{ vars.LLM_OUTPUT_USD_PER_MTOK || '5' }}
+          LLM_DAILY_BUDGET_USD: ${{ vars.LLM_DAILY_BUDGET_USD || '3' }}
+          LLM_MONTHLY_BUDGET_USD: ${{ vars.LLM_MONTHLY_BUDGET_USD || '60' }}
+          STALE_AFTER_MINUTES: "45"
+          SENSITIVE_REVIEW_MODE: flag
+          FEED_USER_AGENT: IndiaPoliticsFlashBot/1.0 (+https://github.com/${{ github.repository }})
+        run: |
+          mkdir -p data site
+          node --disable-warning=ExperimentalWarning src/db/migrate.js
+          node --disable-warning=ExperimentalWarning src/worker/run-once.js --export site/data.json
+          node --disable-warning=ExperimentalWarning scripts/build-standalone.js --static site
+          cp src/web/public/favicon.svg site/
+          touch site/.nojekyll
+
+      - name: Save worker state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: ipf-state-${{ github.run_id }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
