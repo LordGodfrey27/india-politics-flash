@@ -155,5 +155,7 @@ export function backfillHandles(db, accounts) {
 export function exportSocial(db, accounts, days = 7) {
   const posts = db.all('SELECT platform, external_id, handle, posted_at, url FROM social_post WHERE IFNULL(posted_at, fetched_at) >= ? ORDER BY IFNULL(posted_at, fetched_at) DESC LIMIT 150',
     new Date(Date.now() - days * 86400_000).toISOString());
-  return { accounts, posts };
+  // Only show posts from accounts currently configured (removing an account hides its posts).
+  const allowed = new Set(accounts.map((a) => String(a.handle).toLowerCase()));
+  return { accounts, posts: posts.filter((p) => p.handle && allowed.has(String(p.handle).toLowerCase())) };
 }
