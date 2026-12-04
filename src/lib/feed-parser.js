@@ -68,6 +68,9 @@ export function parseFeed(xmlText) {
       : textOf(it, 'pubDate') || textOf(it, 'date') || textOf(it, 'published') || textOf(it, 'updated');
     const descRaw = isAtom ? textOf(it, 'summary') || textOf(it, 'content') : textOf(it, 'description') || textOf(it, 'encoded');
     const author = isAtom ? (child(it, 'author') ? textOf(child(it, 'author'), 'name') : '') : textOf(it, 'creator') || textOf(it, 'author');
+    const src = !isAtom ? child(it, 'source') : null;
+    const sourceName = src ? stripHtml(src.text).slice(0, 120) : '';
+    const sourceUrl = src && isSafeHttpUrl(src.attrs.url || '') ? src.attrs.url : '';
     const categories = childrenNamed(it, 'category').map((c) => (c.attrs.term || c.text || '').trim()).filter(Boolean).slice(0, 10);
     items.push({
       guid: guid.slice(0, 1000),
@@ -77,6 +80,7 @@ export function parseFeed(xmlText) {
       author: truncate(stripHtml(author), 200),
       rawDate: date || null,
       categories,
+      sourceName, sourceUrl,
     });
   }
   return { format, title: feedTitle, items, droppedNoLink, totalItems: rawItems.length };

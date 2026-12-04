@@ -92,7 +92,7 @@ export async function buildFlash(db, eventId, { llm = null, cfg = {}, reason = '
   const latest = sources.reduce((m, s) => (String(s.published_at || s.fetched_at) > m ? String(s.published_at || s.fetched_at) : m), '');
 
   const override = event.override_json ? JSON.parse(event.override_json) : {};
-  const srcRef = (s) => ({ id: s.fid, name: s.feed_name, tier: s.feed_tier, url: s.url });
+  const srcRef = (s) => ({ id: s.fid, name: s.source_name ? `${s.source_name} (via Google News)` : s.feed_name, tier: s.feed_tier, url: s.url });
   const payload = {
     event_key: event.event_key,
     status: 'published',

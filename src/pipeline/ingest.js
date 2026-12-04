@@ -8,6 +8,7 @@ import { raiseAlert } from '../db/index.js';
 import { enqueue } from '../worker/queue.js';
 import { notifyAlert } from './alerts.js';
 import { checkRobots } from '../lib/robots.js';
+import { groupForDomain } from './catalog.js';
 
 const jitter = (min) => Math.round(min * 60_000 * (0.9 + Math.random() * 0.2));
 
@@ -90,16 +91,27 @@ export async function pollFeed(db, feedId, { cfg, policy, fetchImpl, lookup, now
     for (const it of parsed.items) {
       const pub = normalizePublished(it.rawDate, fetchedAt);
       if (pub.publishedAt && fetchedAt.getTime() - new Date(pub.publishedAt).getTime() > maxAgeMs) continue; // too old for "new"
+      // Aggregator feeds (Google News): attribute each item to its real publisher; strip " - Publisher" suffix.
+      let title = it.title, publisher = feed.publisher, sourceName = null, sourceDomain = null;
+      if (feed.source_type === 'google_news') {
+        if (!it.sourceUrl) continue; // cannot attribute -> skip
+        sourceDomain = new URL(it.sourceUrl).hostname.replace(/^www\./, '');
+        sourceName = it.sourceName || sourceDomain;
+        publisher = groupForDomain(sourceDomain);
+        if (feed.expect_domain && !sourceDomain.endsWith(feed.expect_domain)) continue; // site-specific feed: keep only that site
+        const suffix = ` - ${sourceName}`;
+        if (title.endsWith(suffix)) title = title.slice(0, -suffix.length).trim();
+      }
       const urlC = canonicalUrl(it.link);
-      const titleHash = sha256(normalizeText(it.title));
+      const titleHash = sha256(normalizeText(title));
       // Same-publisher dedupe: identical canonical URL (unique index) or identical title within 72h.
       const dupTitle = db.get(`SELECT id FROM raw_article WHERE publisher = ? AND title_hash = ? AND fetched_at >= ?`,
-        feed.publisher, titleHash, new Date(fetchedAt.getTime() - 72 * 3600_000).toISOString());
+        publisher, titleHash, new Date(fetchedAt.getTime() - 72 * 3600_000).toISOString());
       if (dupTitle) continue;
       const r = db.run(`INSERT OR IGNORE INTO raw_article(feed_id, publisher, guid, url, url_canonical, title, description, language, author,
-          published_at, published_flags, fetched_at, title_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      feed.id, feed.publisher, it.guid, it.link, urlC, it.title, it.description, feed.language, it.author,
-      pub.publishedAt, pub.flags.length ? JSON.stringify(pub.flags) : null, fetchedAt.toISOString(), titleHash);
+          published_at, published_flags, fetched_at, title_hash, source_name, source_domain) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      feed.id, publisher, it.guid, it.link, urlC, title, feed.source_type === 'google_news' ? '' : it.description, feed.language, it.author,
+      pub.publishedAt, pub.flags.length ? JSON.stringify(pub.flags) : null, fetchedAt.toISOString(), titleHash, sourceName, sourceDomain);
       if (r.changes) { itemsNew++; newIds.push(Number(r.lastInsertRowid)); }
     }
     for (const id of newIds) enqueue(db, 'process_article', { articleId: id }, { dedupeKey: `article:${id}`, maxAttempts: 3 });

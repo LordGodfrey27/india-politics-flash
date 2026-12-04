@@ -1,164 +1,102 @@
 [
   {
-    "id": "theprint-politics",
-    "name": "ThePrint — Politics",
-    "url": "https://theprint.in/category/politics/feed/",
+    "id": "thewire-feed",
+    "name": "The Wire",
+    "url": "https://cms.thewire.in/feed",
     "language": "en",
     "beat": "politics"
   },
   {
-    "id": "thewire-politics",
-    "name": "The Wire — Politics",
-    "url": "https://thewire.in/category/politics/feed",
+    "id": "thewire-feed2",
+    "name": "The Wire (alt)",
+    "url": "https://thewire.in/feed",
     "language": "en",
     "beat": "politics"
   },
   {
-    "id": "scroll-latest",
-    "name": "Scroll — Latest",
-    "url": "https://scroll.in/feed",
+    "id": "scroll-feed",
+    "name": "Scroll",
+    "url": "https://feeds.feedburner.com/ScrollinArticles.rss",
     "language": "en",
-    "beat": "national_politics"
+    "beat": "national_politics",
+    "publisher_domain": "scroll.in"
   },
   {
-    "id": "et-politics",
-    "name": "The Economic Times — Politics & Nation",
-    "url": "https://economictimes.indiatimes.com/news/politics-and-nation/rssfeeds/1052732854.cms",
-    "language": "en",
-    "beat": "politics"
-  },
-  {
-    "id": "toi-india",
-    "name": "The Times of India — India",
-    "url": "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms",
-    "language": "en",
-    "beat": "national_politics"
-  },
-  {
-    "id": "livemint-politics",
-    "name": "Mint — Politics",
-    "url": "https://www.livemint.com/rss/politics",
-    "language": "en",
-    "beat": "politics"
-  },
-  {
-    "id": "bs-politics",
-    "name": "Business Standard — Politics",
-    "url": "https://www.business-standard.com/rss/politics-155.rss",
-    "language": "en",
-    "beat": "politics"
-  },
-  {
-    "id": "firstpost-politics",
-    "name": "Firstpost — Politics",
-    "url": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/politics.xml",
-    "language": "en",
-    "beat": "politics"
-  },
-  {
-    "id": "firstpost-india",
-    "name": "Firstpost — India",
-    "url": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/india.xml",
-    "language": "en",
+    "id": "jagran-national",
+    "name": "Dainik Jagran — National",
+    "url": "https://rss.jagran.com/rss/news/national.xml",
+    "language": "hi",
     "beat": "national_politics"
   },
   {
     "id": "nie-nation",
     "name": "The New Indian Express — Nation",
-    "url": "https://www.newindianexpress.com/Nation/rssfeed/?id=170&getXmlFeed=true",
+    "url": "https://www.newindianexpress.com/stories.rss?section=nation",
     "language": "en",
     "beat": "national_politics"
   },
   {
-    "id": "deccanherald-national",
-    "name": "Deccan Herald — National",
-    "url": "https://www.deccanherald.com/rss/national.rss",
+    "id": "nie-all",
+    "name": "The New Indian Express",
+    "url": "https://www.newindianexpress.com/rss",
     "language": "en",
     "beat": "national_politics"
   },
   {
-    "id": "telegraph-india",
-    "name": "The Telegraph India — India",
-    "url": "https://www.telegraphindia.com/feeds/rss.jsp?id=4",
+    "id": "deccanherald-all",
+    "name": "Deccan Herald",
+    "url": "https://www.deccanherald.com/rss-feed",
     "language": "en",
     "beat": "national_politics"
   },
   {
-    "id": "indiatv-politics",
-    "name": "India TV — Politics",
-    "url": "https://www.indiatvnews.com/rssnews/topstory-politics.xml",
-    "language": "en",
-    "beat": "politics"
-  },
-  {
-    "id": "zee-india",
-    "name": "Zee News — India",
-    "url": "https://zeenews.india.com/rss/india-national-news.rss",
+    "id": "deccanherald-india",
+    "name": "Deccan Herald — India",
+    "url": "https://www.deccanherald.com/stories.rss?section=india",
     "language": "en",
     "beat": "national_politics"
   },
   {
-    "id": "thequint-news",
-    "name": "The Quint — News",
-    "url": "https://www.thequint.com/stories.rss?section=news",
+    "id": "dinamani-all",
+    "name": "Dinamani",
+    "url": "https://www.dinamani.com/stories.rss",
+    "language": "ta",
+    "beat": "state_politics"
+  },
+  {
+    "id": "theweek-home",
+    "name": "The Week",
+    "url": "https://www.theweek.in/feeds/home-rss-feed.xml",
     "language": "en",
     "beat": "national_politics"
   },
   {
-    "id": "frontline",
-    "name": "Frontline",
-    "url": "https://frontline.thehindu.com/feeder/default.rss",
-    "language": "en",
-    "beat": "politics"
-  },
-  {
-    "id": "theweek-india",
-    "name": "The Week — India",
-    "url": "https://www.theweek.in/news/india.rss.xml",
+    "id": "indiatv-top",
+    "name": "India TV — Top stories",
+    "url": "https://www.indiatvnews.com/rssnews/topstory.xml",
     "language": "en",
     "beat": "national_politics"
   },
   {
-    "id": "hindu-elections",
-    "name": "The Hindu — Elections",
-    "url": "https://www.thehindu.com/elections/feeder/default.rss",
-    "language": "en",
-    "beat": "elections"
+    "id": "indiatv-hindi",
+    "name": "India TV Hindi — Top stories",
+    "url": "https://www.indiatv.in/rssnews/topstory.xml",
+    "language": "hi",
+    "beat": "national_politics"
   },
   {
-    "id": "pib-releases",
-    "name": "Press Information Bureau — Releases (official)",
-    "url": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3",
+    "id": "pib-rss",
+    "name": "Press Information Bureau",
+    "url": "https://pib.gov.in/rss.aspx",
     "language": "en",
     "beat": "governance"
   },
   {
-    "id": "jagran-national",
-    "name": "Dainik Jagran — National",
-    "url": "https://www.jagran.com/rss/news/national.xml",
-    "language": "hi",
-    "beat": "national_politics"
-  },
-  {
-    "id": "nbt-india",
-    "name": "Navbharat Times — India",
-    "url": "https://navbharattimes.indiatimes.com/rssfeedsdefault.cms",
-    "language": "hi",
-    "beat": "national_politics"
-  },
-  {
-    "id": "abplive-india",
-    "name": "ABP Live — India",
-    "url": "https://www.abplive.com/news/india/feed",
-    "language": "hi",
-    "beat": "national_politics"
-  },
-  {
-    "id": "zee-hindi-india",
-    "name": "Zee News Hindi — India",
-    "url": "https://zeenews.india.com/hindi/india.xml",
-    "language": "hi",
-    "beat": "national_politics"
+    "id": "newsonair-national",
+    "name": "All India Radio News — National",
+    "url": "https://newsonair.gov.in/category/national/feed/",
+    "language": "en",
+    "beat": "governance"
   },
   {
     "id": "livehindustan-national",
@@ -168,24 +106,249 @@
     "beat": "national_politics"
   },
   {
-    "id": "tv9hindi-india",
-    "name": "TV9 Bharatvarsh — India",
-    "url": "https://www.tv9hindi.com/india/feed",
+    "id": "ndtv-india",
+    "name": "NDTV — India",
+    "url": "https://feeds.feedburner.com/ndtvnews-india-news",
+    "language": "en",
+    "beat": "national_politics",
+    "publisher_domain": "ndtv.com"
+  },
+  {
+    "id": "ndtv-hindi-india",
+    "name": "NDTV India (Hindi) — India",
+    "url": "https://feeds.feedburner.com/ndtvkhabar-india",
+    "language": "hi",
+    "beat": "national_politics",
+    "publisher_domain": "ndtv.in"
+  },
+  {
+    "id": "nationalherald-politics",
+    "name": "National Herald — Politics",
+    "url": "https://www.nationalheraldindia.com/stories.rss?section=politics",
+    "language": "en",
+    "beat": "politics"
+  },
+  {
+    "id": "tribune-all",
+    "name": "The Tribune",
+    "url": "https://www.tribuneindia.com/rss/feed",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "deccanchronicle-all",
+    "name": "Deccan Chronicle",
+    "url": "https://www.deccanchronicle.com/rss_feed/",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "onmanorama-india",
+    "name": "Onmanorama — India",
+    "url": "https://www.onmanorama.com/topic/destination/4/india.feeds.rss.xml",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "news18-politics",
+    "name": "News18 — Politics",
+    "url": "https://www.news18.com/commonfeeds/v1/eng/rss/politics.xml",
+    "language": "en",
+    "beat": "politics"
+  },
+  {
+    "id": "news18-hindi-nation",
+    "name": "News18 Hindi — Nation",
+    "url": "https://hindi.news18.com/rss/khabar/nation/nation.xml",
     "language": "hi",
     "beat": "national_politics"
   },
   {
-    "id": "dinamani-tn",
-    "name": "Dinamani — Tamil Nadu",
-    "url": "https://www.dinamani.com/tamil-nadu/rssfeed/?id=480&getXmlFeed=true",
-    "language": "ta",
-    "beat": "state_politics"
+    "id": "theprint-india",
+    "name": "ThePrint — India",
+    "url": "https://theprint.in/category/india/feed/",
+    "language": "en",
+    "beat": "national_politics"
   },
   {
-    "id": "hindutamil-tn",
-    "name": "Hindu Tamil Thisai — Tamil Nadu",
-    "url": "https://www.hindutamil.in/rss/tamilnadu",
-    "language": "ta",
-    "beat": "state_politics"
+    "id": "republic-india",
+    "name": "Republic World — India",
+    "url": "https://www.republicworld.com/rss/india.xml",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "timesnow-india",
+    "name": "Times Now — India",
+    "url": "https://www.timesnownews.com/feeds/gns-en-india.xml",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "indiacom-india",
+    "name": "India.com — India",
+    "url": "https://www.india.com/feed/",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "gn-indianexpress",
+    "name": "The Indian Express (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Aindianexpress.com+%28politics+OR+election+OR+minister+OR+BJP+OR+Congress+OR+parliament+OR+%22chief+minister%22%29+when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "language": "en",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "indianexpress.com"
+  },
+  {
+    "id": "gn-business-standard",
+    "name": "Business Standard (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Abusiness-standard.com+%28politics+OR+election+OR+minister+OR+BJP+OR+Congress+OR+parliament+OR+%22chief+minister%22%29+when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "language": "en",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "business-standard.com"
+  },
+  {
+    "id": "gn-firstpost",
+    "name": "Firstpost (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Afirstpost.com+%28politics+OR+election+OR+minister+OR+BJP+OR+Congress+OR+parliament+OR+%22chief+minister%22%29+when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "language": "en",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "firstpost.com"
+  },
+  {
+    "id": "gn-telegraph",
+    "name": "The Telegraph India (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Atelegraphindia.com+%28politics+OR+election+OR+minister+OR+BJP+OR+Congress+OR+parliament+OR+%22chief+minister%22%29+when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "language": "en",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "telegraphindia.com"
+  },
+  {
+    "id": "gn-zeenews",
+    "name": "Zee News (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Azeenews.india.com+%28politics+OR+election+OR+minister+OR+BJP+OR+Congress+OR+parliament+OR+%22chief+minister%22%29+when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "language": "en",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "zeenews.india.com"
+  },
+  {
+    "id": "gn-timesnow",
+    "name": "Times Now (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Atimesnownews.com+%28politics+OR+election+OR+minister+OR+BJP+OR+Congress+OR+parliament+OR+%22chief+minister%22%29+when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "language": "en",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "timesnownews.com"
+  },
+  {
+    "id": "gn-republic",
+    "name": "Republic World (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Arepublicworld.com+%28politics+OR+election+OR+minister+OR+BJP+OR+Congress+OR+parliament+OR+%22chief+minister%22%29+when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "language": "en",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "republicworld.com"
+  },
+  {
+    "id": "gn-indiatv",
+    "name": "India TV (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Aindiatvnews.com+%28politics+OR+election+OR+minister+OR+BJP+OR+Congress+OR+parliament+OR+%22chief+minister%22%29+when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "language": "en",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "indiatvnews.com"
+  },
+  {
+    "id": "gn-wion",
+    "name": "WION (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Awionews.com+%28politics+OR+election+OR+minister+OR+BJP+OR+Congress+OR+parliament+OR+%22chief+minister%22%29+when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "language": "en",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "wionews.com"
+  },
+  {
+    "id": "gn-ddnews",
+    "name": "DD News (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Addnews.gov.in+%28politics+OR+election+OR+minister+OR+BJP+OR+Congress+OR+parliament+OR+%22chief+minister%22%29+when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "language": "en",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "ddnews.gov.in"
+  },
+  {
+    "id": "gn-pib",
+    "name": "PIB (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Apib.gov.in+%28politics+OR+election+OR+minister+OR+BJP+OR+Congress+OR+parliament+OR+%22chief+minister%22%29+when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "language": "en",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "pib.gov.in"
+  },
+  {
+    "id": "gn-livehindustan",
+    "name": "Live Hindustan (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Alivehindustan.com+%28%E0%A4%B0%E0%A4%BE%E0%A4%9C%E0%A4%A8%E0%A5%80%E0%A4%A4%E0%A4%BF+OR+%E0%A4%9A%E0%A5%81%E0%A4%A8%E0%A4%BE%E0%A4%B5+OR+%E0%A4%AE%E0%A4%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A5%80+OR+%E0%A4%AD%E0%A4%BE%E0%A4%9C%E0%A4%AA%E0%A4%BE+OR+%E0%A4%95%E0%A4%BE%E0%A4%82%E0%A4%97%E0%A5%8D%E0%A4%B0%E0%A5%87%E0%A4%B8+OR+%E0%A4%AE%E0%A5%81%E0%A4%96%E0%A5%8D%E0%A4%AF%E0%A4%AE%E0%A4%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A5%80%29+when%3A1d&hl=hi&gl=IN&ceid=IN%3Ahi",
+    "language": "hi",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "livehindustan.com"
+  },
+  {
+    "id": "gn-navbharat",
+    "name": "Navbharat Times (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Anavbharattimes.indiatimes.com+%28%E0%A4%B0%E0%A4%BE%E0%A4%9C%E0%A4%A8%E0%A5%80%E0%A4%A4%E0%A4%BF+OR+%E0%A4%9A%E0%A5%81%E0%A4%A8%E0%A4%BE%E0%A4%B5+OR+%E0%A4%AE%E0%A4%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A5%80+OR+%E0%A4%AD%E0%A4%BE%E0%A4%9C%E0%A4%AA%E0%A4%BE+OR+%E0%A4%95%E0%A4%BE%E0%A4%82%E0%A4%97%E0%A5%8D%E0%A4%B0%E0%A5%87%E0%A4%B8+OR+%E0%A4%AE%E0%A5%81%E0%A4%96%E0%A5%8D%E0%A4%AF%E0%A4%AE%E0%A4%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A5%80%29+when%3A1d&hl=hi&gl=IN&ceid=IN%3Ahi",
+    "language": "hi",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "navbharattimes.indiatimes.com"
+  },
+  {
+    "id": "gn-jagran",
+    "name": "Dainik Jagran (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Ajagran.com+%28%E0%A4%B0%E0%A4%BE%E0%A4%9C%E0%A4%A8%E0%A5%80%E0%A4%A4%E0%A4%BF+OR+%E0%A4%9A%E0%A5%81%E0%A4%A8%E0%A4%BE%E0%A4%B5+OR+%E0%A4%AE%E0%A4%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A5%80+OR+%E0%A4%AD%E0%A4%BE%E0%A4%9C%E0%A4%AA%E0%A4%BE+OR+%E0%A4%95%E0%A4%BE%E0%A4%82%E0%A4%97%E0%A5%8D%E0%A4%B0%E0%A5%87%E0%A4%B8+OR+%E0%A4%AE%E0%A5%81%E0%A4%96%E0%A5%8D%E0%A4%AF%E0%A4%AE%E0%A4%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A5%80%29+when%3A1d&hl=hi&gl=IN&ceid=IN%3Ahi",
+    "language": "hi",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "jagran.com"
+  },
+  {
+    "id": "gn-news24",
+    "name": "News24 (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Anews24online.com+%28%E0%A4%B0%E0%A4%BE%E0%A4%9C%E0%A4%A8%E0%A5%80%E0%A4%A4%E0%A4%BF+OR+%E0%A4%9A%E0%A5%81%E0%A4%A8%E0%A4%BE%E0%A4%B5+OR+%E0%A4%AE%E0%A4%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A5%80+OR+%E0%A4%AD%E0%A4%BE%E0%A4%9C%E0%A4%AA%E0%A4%BE+OR+%E0%A4%95%E0%A4%BE%E0%A4%82%E0%A4%97%E0%A5%8D%E0%A4%B0%E0%A5%87%E0%A4%B8+OR+%E0%A4%AE%E0%A5%81%E0%A4%96%E0%A5%8D%E0%A4%AF%E0%A4%AE%E0%A4%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A5%80%29+when%3A1d&hl=hi&gl=IN&ceid=IN%3Ahi",
+    "language": "hi",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "news24online.com"
+  },
+  {
+    "id": "gn-aajtak",
+    "name": "Aaj Tak politics (via Google News)",
+    "url": "https://news.google.com/rss/search?q=site%3Aaajtak.in+%28%E0%A4%B0%E0%A4%BE%E0%A4%9C%E0%A4%A8%E0%A5%80%E0%A4%A4%E0%A4%BF+OR+%E0%A4%9A%E0%A5%81%E0%A4%A8%E0%A4%BE%E0%A4%B5+OR+%E0%A4%AE%E0%A4%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A5%80+OR+%E0%A4%AD%E0%A4%BE%E0%A4%9C%E0%A4%AA%E0%A4%BE+OR+%E0%A4%95%E0%A4%BE%E0%A4%82%E0%A4%97%E0%A5%8D%E0%A4%B0%E0%A5%87%E0%A4%B8+OR+%E0%A4%AE%E0%A5%81%E0%A4%96%E0%A5%8D%E0%A4%AF%E0%A4%AE%E0%A4%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A5%80%29+when%3A1d&hl=hi&gl=IN&ceid=IN%3Ahi",
+    "language": "hi",
+    "beat": "national_politics",
+    "source_type": "google_news",
+    "expect_domain": "aajtak.in"
+  },
+  {
+    "id": "gn-india-politics-en",
+    "name": "India politics (Google News, English)",
+    "url": "https://news.google.com/rss/search?q=India+politics+OR+election+OR+BJP+OR+Congress+OR+%22Lok+Sabha%22+when%3A1h&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "language": "en",
+    "beat": "national_politics",
+    "source_type": "google_news"
+  },
+  {
+    "id": "gn-india-politics-hi",
+    "name": "India politics (Google News, Hindi)",
+    "url": "https://news.google.com/rss/search?q=%E0%A4%B0%E0%A4%BE%E0%A4%9C%E0%A4%A8%E0%A5%80%E0%A4%A4%E0%A4%BF+OR+%E0%A4%9A%E0%A5%81%E0%A4%A8%E0%A4%BE%E0%A4%B5+OR+%E0%A4%AD%E0%A4%BE%E0%A4%9C%E0%A4%AA%E0%A4%BE+OR+%E0%A4%95%E0%A4%BE%E0%A4%82%E0%A4%97%E0%A5%8D%E0%A4%B0%E0%A5%87%E0%A4%B8+OR+%E0%A4%B2%E0%A5%8B%E0%A4%95%E0%A4%B8%E0%A4%AD%E0%A4%BE+when%3A1h&hl=hi&gl=IN&ceid=IN%3Ahi",
+    "language": "hi",
+    "beat": "national_politics",
+    "source_type": "google_news"
   }
 ]

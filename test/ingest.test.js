@@ -226,3 +226,27 @@ test('robots.txt unreachable (5xx) means assume disallow, counted as a transient
   assert.equal(row.disabled_reason, null);
   assert.equal(row.consecutive_failures, 1);
 });
+
+test('Google News items are attributed to the real publisher and deduped against direct feeds', async () => {
+  clearRobotsCache();
+  const db = tmpDb();
+  const gn = insertFeed(db, { source_type: 'google_news', publisher: 'google-news', host: 'news.google.com', url: 'https://news.google.com/rss/search?q=site%3Abusiness-standard.com&hl=en-IN' });
+  db.run("UPDATE feed_source SET expect_domain = 'business-standard.com' WHERE id = ?", gn.id);
+  const direct = insertFeed(db, { publisher: 'business-standard.com' });
+  const when = recent(10);
+  const gnXml = `<rss version="2.0"><channel><title>GN</title>
+    <item><title>Cabinet approves new metro corridor for Pune - Business Standard</title><link>https://news.google.com/rss/articles/abc</link><guid>abc</guid><pubDate>${when}</pubDate><source url="https://www.business-standard.com">Business Standard</source></item>
+    <item><title>Other site story - Other</title><link>https://news.google.com/rss/articles/zzz</link><guid>zzz</guid><pubDate>${when}</pubDate><source url="https://www.example.com">Other</source></item>
+    <item><title>No source tag</title><link>https://news.google.com/rss/articles/nos</link><guid>nos</guid><pubDate>${when}</pubDate></item>
+  </channel></rss>`;
+  const fetch = mockFetch({ [gn.url]: { body: gnXml }, [direct.url]: { body: rss([{ title: 'Cabinet approves new metro corridor for Pune', link: 'https://www.business-standard.com/x', pubDate: when }]) } });
+  const r = await pollFeed(db, gn.id, deps(fetch));
+  assert.equal(r.itemsNew, 1, 'only the attributable item from the expected site');
+  const a = db.get('SELECT * FROM raw_article');
+  assert.equal(a.publisher, 'business-standard.com');
+  assert.equal(a.source_name, 'Business Standard');
+  assert.equal(a.title, 'Cabinet approves new metro corridor for Pune');
+  assert.equal(a.description, '');
+  // the same story from the publisher's own feed is a same-publisher duplicate
+  assert.equal((await pollFeed(db, direct.id, deps(fetch))).itemsNew, 0);
+});

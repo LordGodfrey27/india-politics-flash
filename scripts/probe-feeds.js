@@ -22,6 +22,10 @@ for (const c of list) {
     const res = await fetchFeed(c.url, opts);
     r.http = res.status;
     const p = parseFeed(res.body);
+    const items = c.source_type === 'google_news'
+      ? p.items.filter((i) => i.sourceUrl && (!c.expect_domain || new URL(i.sourceUrl).hostname.replace(/^www\./, '').endsWith(c.expect_domain)))
+      : p.items;
+    p.items = items;
     r.items = p.items.length;
     const dates = p.items.map((i) => parseFeedDate(i.rawDate)).filter(Boolean).map((d) => d.getTime());
     r.newest_h = dates.length ? Math.round((Date.now() - Math.max(...dates)) / 360000) / 10 : null;

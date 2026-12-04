@@ -9,9 +9,18 @@ const OWNERSHIP_GROUPS = {
   'indiatoday.in': 'india-today-group', 'aajtak.in': 'india-today-group',
   'bbci.co.uk': 'bbc', 'bbc.co.uk': 'bbc', 'bbc.com': 'bbc',
   'hindustantimes.com': 'ht-media', 'livemint.com': 'ht-media', 'livehindustan.com': 'ht-media',
-  'news18.com': 'network18', 'firstpost.com': 'network18',
+  'news18.com': 'network18', 'firstpost.com': 'network18', 'moneycontrol.com': 'network18',
+  'indiatimes.com': 'times-group', 'timesnownews.com': 'times-group', 'timesofindia.com': 'times-group',
+  'ndtv.com': 'ndtv', 'ndtv.in': 'ndtv',
+  'newindianexpress.com': 'nie-group', 'dinamani.com': 'nie-group',
+  'zeenews.com': 'zee', 'india.com': 'zee', 'wionews.com': 'zee', 'zeenews.india.com': 'zee',
+  'indiatvnews.com': 'india-tv', 'indiatv.in': 'india-tv',
+  'thewire.in': 'thewire', 'aajtak.in': 'india-today-group', 'theweek.in': 'manorama-group', 'onmanorama.com': 'manorama-group',
+  'tribuneindia.com': 'tribune', 'nationalheraldindia.com': 'national-herald',
+  'pib.gov.in': 'govt-of-india', 'newsonair.gov.in': 'prasar-bharati', 'ddnews.gov.in': 'prasar-bharati',
 };
 const ID_PUBLISHER_OVERRIDES = { 'ndtv-feedburner': 'ndtv.com' };
+// Publisher-run feeds hosted on FeedBurner are attributed via the catalog's publisher_domain field.
 
 export function registrableDomain(host) {
   const h = host.toLowerCase().replace(/\.$/, '');
@@ -23,7 +32,14 @@ export function registrableDomain(host) {
 /** Publisher identity used for same-publisher dedupe and for independence grouping. */
 export function publisherFor(feed) {
   if (ID_PUBLISHER_OVERRIDES[feed.id]) return ID_PUBLISHER_OVERRIDES[feed.id];
-  const dom = registrableDomain(new URL(feed.url).hostname);
+  if (feed.publisher_domain) return groupForDomain(feed.publisher_domain);
+  if (feed.source_type === 'google_news') return 'google-news'; // per-item publisher is resolved at ingest
+  return groupForDomain(new URL(feed.url).hostname);
+}
+
+/** Independence group for a publisher domain (ownership groups collapse sister outlets). */
+export function groupForDomain(host) {
+  const dom = registrableDomain(String(host).replace(/^https?:\/\//, '').split('/')[0]);
   return OWNERSHIP_GROUPS[dom] || dom;
 }
 
@@ -97,14 +113,14 @@ export function syncCatalog(db, feeds) {
       const ex = db.get('SELECT id FROM feed_source WHERE id = ?', f.id);
       if (ex) {
         db.run(`UPDATE feed_source SET name=?, url=?, host=?, publisher=?, language=?, beat=?, tier=?, source_type=?,
-          poll_interval_minutes=?, catalog_enabled=?, is_fallback=?, updated_at=? WHERE id=?`,
+          poll_interval_minutes=?, catalog_enabled=?, is_fallback=?, expect_domain=?, updated_at=? WHERE id=?`,
         f.name, f.url, f.host, f.publisher, f.language, f.beat, f.tier, f.source_type, f.poll_interval_minutes,
-        f.enabled ? 1 : 0, f.is_fallback ? 1 : 0, now, f.id);
+        f.enabled ? 1 : 0, f.is_fallback ? 1 : 0, f.expect_domain || null, now, f.id);
       } else {
         db.run(`INSERT INTO feed_source(id, name, url, host, publisher, language, beat, tier, source_type, poll_interval_minutes,
-          catalog_enabled, is_fallback, verification_state, next_poll_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          catalog_enabled, is_fallback, verification_state, next_poll_at, expect_domain, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         f.id, f.name, f.url, f.host, f.publisher, f.language, f.beat, f.tier, f.source_type, f.poll_interval_minutes,
-        f.enabled ? 1 : 0, f.is_fallback ? 1 : 0, f.verification_state, now, now, now);
+        f.enabled ? 1 : 0, f.is_fallback ? 1 : 0, f.verification_state, now, f.expect_domain || null, now, now);
       }
     }
   });
