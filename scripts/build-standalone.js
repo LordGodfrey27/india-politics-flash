@@ -165,13 +165,41 @@ rep("st.stale ? 'Stale' : 'Fresh'", "st.preview ? 'Fictional sample data' : st.s
 rep("`${st.feeds.healthy} of ${st.feeds.enabled}`", "st.preview ? `${st.feeds.enabled} configured; checked once deployed` : `${st.feeds.healthy} of ${st.feeds.enabled}`");
 
 const esc = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
+// Installable app (PWA): manifest, icons, iOS home-screen tags, offline service worker. Static mode only.
+const APP_HEAD = `<meta name="theme-color" content="#0b1a30">
+<meta name="description" content="Live, neutral flashes on Indian politics from across India's newsrooms.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Raisina Wire">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+`;
+if (staticDir) {
+  const appDir = path.join(root, 'assets', 'app');
+  fs.mkdirSync(staticDir, { recursive: true });
+  for (const f of fs.readdirSync(appDir)) fs.copyFileSync(path.join(appDir, f), path.resolve(staticDir, f));
+  fs.writeFileSync(path.resolve(staticDir, 'manifest.webmanifest'), JSON.stringify({
+    id: './', name: 'Raisina Wire', short_name: 'Raisina Wire',
+    description: "Live, neutral flashes on Indian politics from across India's newsrooms.",
+    start_url: './', scope: './', display: 'standalone', orientation: 'portrait',
+    background_color: '#ffffff', theme_color: '#0b1a30', lang: 'en-IN', categories: ['news'],
+    icons: [
+      { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: 'icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+      { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  }, null, 2));
+}
 const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Raisina Wire</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+${staticDir ? APP_HEAD : ''}<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
 <!--
   Raisina Wire — standalone page (editable).
@@ -186,7 +214,7 @@ ${css}
 </head>
 <body class="public">
 <div id="app"></div>
-<script>
+${staticDir ? '<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>\n' : ''}<script>
 // ───────────────────────── SETTINGS (edit me) ─────────────────────────
 const CONFIG = {
   API_BASE: '',             // live server mode: e.g. 'https://flash.example.in' (realtime stream)
