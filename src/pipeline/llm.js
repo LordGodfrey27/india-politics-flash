@@ -69,7 +69,13 @@ export function anthropicTransport(cfg, fetchImpl = fetch) {
 }
 
 async function errDetail(res) {
-  try { const e = await res.json(); const m = e?.error?.message || e?.error?.status || ''; return m ? ` (${String(m).slice(0, 160)})` : ''; } catch { return ''; }
+  try {
+    const raw = await res.text();
+    let m = raw;
+    try { const e = JSON.parse(raw); m = e?.error?.message || (typeof e?.error === 'string' ? e.error : '') || e?.message || e?.code || e?.error?.status || raw; } catch { /* plain text */ }
+    m = String(m).replace(/\s+/g, ' ').replace(/(xai-|sk-|gsk_|AIza)[\w-]+/g, '[key]').trim();
+    return m ? ` (${m.slice(0, 200)})` : '';
+  } catch { return ''; }
 }
 
 async function timed(cfg, fn) {
