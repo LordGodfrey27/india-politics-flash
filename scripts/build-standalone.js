@@ -76,6 +76,7 @@ const local = `
     }
     if (u.pathname === '/api/status') return { preview: true, stale: false, worker_ok: false, ingest: { ok: true, last_successful_poll_at: null }, feeds: { healthy: 0, enabled: DATA.sources.filter((s) => s.enabled).length, failing: 0, disabled: 0 }, content: { demo_flashes: DATA.flashes.length } };
     if (u.pathname === '/api/sources') return { sources: DATA.sources };
+    if (u.pathname === '/api/social') return DATA.social || { accounts: [], posts: [] };
     const has = (list, v) => list.map((x) => String(x).toLowerCase()).includes(String(v).toLowerCase());
     const istDay = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(iso));
     const match = (f, skip = '') => {
@@ -117,7 +118,7 @@ const local = `
     const r = await fetch(CONFIG.DATA_URL + (CONFIG.DATA_URL.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error('data HTTP ' + r.status);
     const d = await r.json();
-    Object.assign(DATA, { flashes: d.flashes || [], revisions: d.revisions || {}, sources: d.sources || [], status: d.status || {}, generated_at: d.generated_at, loaded: true });
+    Object.assign(DATA, { flashes: d.flashes || [], revisions: d.revisions || {}, sources: d.sources || [], status: d.status || {}, social: d.social || DATA.social, generated_at: d.generated_at, loaded: true });
     lastLoad = Date.now();
   }
   function staticStatus() {
@@ -199,6 +200,7 @@ const DATA = {
   sources: ${esc(sources)},
   flashes: ${staticDir ? '[]' : esc(flashes)},
   revisions: ${staticDir ? '{}' : esc(revisions)},
+  social: ${esc({ accounts: JSON.parse(fs.readFileSync(path.join(root, 'config', 'social-accounts.json'), 'utf8')), posts: [] })},
 };
 // ───────────────────────────────────────────────────────────────────────
 ${js}

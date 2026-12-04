@@ -18,6 +18,7 @@ import { nextSeq, raiseAlert } from '../db/index.js';
 import { notifyAlert } from '../pipeline/alerts.js';
 import { isFeedEnabled } from '../pipeline/catalog.js';
 import crypto from 'node:crypto';
+import { exportSocial, loadSocialAccounts } from '../pipeline/social-meltwater.js';
 
 const PUBLIC_DIR = path.join(path.dirname(new URL(import.meta.url).pathname), 'public');
 const SCHEMA_VERSION = '1.0';
@@ -25,7 +26,7 @@ const DUMMY_HASH = hashPassword('timing-equalizer-not-a-real-password');
 const MIME = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.html': 'text/html; charset=utf-8' };
 
 const SECURITY_HEADERS = {
-  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; img-src 'self' data:; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
+  'content-security-policy': "default-src 'self'; script-src 'self' https://platform.twitter.com; style-src 'self' https://fonts.googleapis.com; img-src 'self' data: https://pbs.twimg.com https://abs.twimg.com; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-src https://platform.twitter.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
   'x-frame-options': 'DENY',
@@ -204,6 +205,7 @@ export function createServer({ db, cfg = defaultConfig } = {}) {
     send(res, 200, facets(db, q));
   });
   route('GET', '/api/status', (req, res) => send(res, 200, publicStatus()));
+  route('GET', '/api/social', (req, res) => send(res, 200, exportSocial(db, loadSocialAccounts(cfg.root))));
   route('GET', '/api/sources', (req, res) => {
     const rows = db.all(`SELECT id, name, url, language, beat, tier, publisher, source_type, is_fallback, catalog_enabled, admin_enabled,
         disabled_reason, verification_state, last_success_at, last_polled_at, last_new_item_at, consecutive_failures FROM feed_source

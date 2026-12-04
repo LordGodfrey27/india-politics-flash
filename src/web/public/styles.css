@@ -114,3 +114,10 @@ summary:hover { color: var(--ink); }
 .kw-input::placeholder { color: var(--faint); }
 .kw-hit { color: var(--ink); background: #f4f4f4; border-radius: 3px; padding: 0 5px; }
 @media (max-width: 640px) { .bar { flex-direction: column; align-items: flex-start; } .seg button { padding: 3px 10px; } }
+
+/* Social */
+.accounts { margin: 4px 0 0; flex-wrap: wrap; }
+.social-note { margin: 12px 0 0; }
+.post { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.post .twitter-tweet { margin: 8px 0 0 !important; }
+blockquote.twitter-tweet { border-left: 2px solid var(--line-2); padding: 6px 0 6px 12px; margin: 8px 0 0; font-size: 14px; }

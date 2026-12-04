@@ -69,12 +69,14 @@
     const p = new URLSearchParams(location.search);
     state.filters = {};
     for (const k of FILTER_KEYS) if (p.get(k)) state.filters[k] = p.get(k);
-    state.view = p.get('view') === 'tracked' ? 'tracked' : 'all';
+    state.view = ['tracked', 'social'].includes(p.get('view')) ? p.get('view') : 'all';
+    state.socialHandle = p.get('account') || '';
   }
   function writeUrl() {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(state.filters)) if (v) p.set(k, v);
-    if (state.view === 'tracked') p.set('view', 'tracked');
+    if (state.view !== 'all') p.set('view', state.view);
+    if (state.view === 'social' && state.socialHandle) p.set('account', state.socialHandle);
     history.replaceState(null, '', `${location.pathname}${p.toString() ? `?${p}` : ''}`);
   }
   const queryString = (extra = {}) => {
@@ -181,17 +183,18 @@
     const seg = (key, current, options) => h('div', { class: 'seg', role: 'group' }, ...options.map(([v, l]) =>
       h('button', { type: 'button', 'aria-pressed': String((current || '') === v), onclick: () => setFilter(key, v) }, l)));
     return h('form', { class: 'controls', role: 'search', onsubmit: (e) => e.preventDefault() },
-      h('div', { class: 'searchline' },
+      state.view === 'social' ? null : h('div', { class: 'searchline' },
         h('input', { type: 'search', 'aria-label': 'Search', placeholder: 'Search political news', value: state.filters.q || '', maxlength: '100',
           oninput: (e) => { clearTimeout(t); t = setTimeout(() => setFilter('q', e.target.value.trim()), 350); } })),
       h('div', { class: 'bar' },
         h('div', { class: 'seg views', role: 'group', 'aria-label': 'View' },
           h('button', { type: 'button', 'aria-pressed': String(state.view === 'all'), onclick: () => { state.view = 'all'; render(); } }, 'All stories'),
           h('button', { type: 'button', 'aria-pressed': String(state.view === 'tracked'), onclick: () => { state.view = 'tracked'; render(); } },
-            `Tracked${state.keywords.length ? ` (${state.keywords.length})` : ''}`)),
-        h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Sentiment'),
+            `Tracked${state.keywords.length ? ` (${state.keywords.length})` : ''}`),
+          h('button', { type: 'button', 'aria-pressed': String(state.view === 'social'), onclick: () => { state.view = 'social'; render(); } }, 'Social')),
+        state.view === 'social' ? null : h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Sentiment'),
           seg('sentiment', state.filters.sentiment, [['', 'All'], ['positive', 'Positive'], ['neutral', 'Neutral'], ['negative', 'Negative']]))),
-      h('div', { class: 'keywords' },
+      state.view === 'social' ? null : h('div', { class: 'keywords' },
         ...state.keywords.map((k) => h('button', { type: 'button', class: 'kw', title: `Stop tracking “${k}”`,
           onclick: () => { state.keywords = state.keywords.filter((x) => x !== k); saveKeywords(state.keywords); render(); } }, k, h('span', { 'aria-hidden': 'true' }, ' ×'))),
         kwInput));
@@ -282,11 +285,57 @@
       h('main', {},
         controls(),
         h('button', { class: 'pill', id: 'pill', hidden: true, onclick: () => { window.scrollTo({ top: 0 }); load(true); } }),
-        h('div', { id: 'list', 'aria-live': 'polite' }),
+        state.view === 'social' ? h('div', { id: 'social', 'aria-live': 'polite' }) : h('div', { id: 'list', 'aria-live': 'polite' }),
         h('button', { class: 'text more', id: 'more', hidden: true, onclick: () => load(false) }, 'Older flashes')),
       footer()));
     if (state.status) applyStatus(state.status); else renderStatus();
-    load(true);
+    if (state.view === 'social') loadSocial(); else load(true);
+  }
+
+  // ── Social: official party posts (X), rendered with X's official embed ──
+  let xScript = null;
+  function loadXWidgets(container) {
+    const go = () => { try { window.twttr?.widgets?.load(container); } catch { /* embeds stay as links */ } };
+    if (window.twttr?.widgets) return go();
+    if (!xScript) {
+      xScript = document.createElement('script');
+      xScript.src = 'https://platform.twitter.com/widgets.js';
+      xScript.async = true;
+      document.head.append(xScript);
+    }
+    xScript.addEventListener('load', go, { once: true });
+  }
+  async function loadSocial() {
+    const box = document.getElementById('social');
+    if (!box) return;
+    let data;
+    try { data = await api('/api/social'); } catch (e) { box.replaceChildren(h('p', { class: 'empty error' }, `Could not load social posts (${e.message}).`)); return; }
+    const accounts = data.accounts || [];
+    const byHandle = Object.fromEntries(accounts.map((a) => [a.handle.toLowerCase(), a]));
+    const posts = (data.posts || []).filter((p) => !state.socialHandle || (p.handle || '').toLowerCase() === state.socialHandle.toLowerCase());
+    const chips = h('div', { class: 'seg accounts', role: 'group', 'aria-label': 'Accounts' },
+      h('button', { type: 'button', 'aria-pressed': String(!state.socialHandle), onclick: () => { state.socialHandle = ''; writeUrl(); loadSocial(); } }, 'All accounts'),
+      ...accounts.map((a) => h('button', { type: 'button', 'aria-pressed': String(state.socialHandle.toLowerCase() === a.handle.toLowerCase()),
+        onclick: () => { state.socialHandle = a.handle; writeUrl(); loadSocial(); } }, `@${a.handle}`)));
+    const note = h('p', { class: 'note social-note' }, 'Official posts from party accounts on X. These are party statements, not verified news.');
+    if (!posts.length) {
+      box.replaceChildren(chips, note, h('p', { class: 'empty' }, 'No posts yet. They appear here once the Meltwater connection is active.'),
+        h('ul', { class: 'reports' }, ...accounts.map((a) => h('li', {}, ext(`https://x.com/${a.handle}`, `@${a.handle}`), h('small', {}, `${a.name} · ${a.party}`)))));
+      return;
+    }
+    const out = [];
+    let lastDay = null;
+    for (const p of posts) {
+      const d = dayLabel(p.posted_at);
+      if (d !== lastDay) { out.push(h('h3', { class: 'day' }, d)); lastDay = d; }
+      const a = byHandle[(p.handle || '').toLowerCase()];
+      out.push(h('article', { class: 'post' },
+        h('p', { class: 'meta' }, h('span', { class: 'urg' }, a ? a.name : 'Party account'), p.handle ? h('span', {}, `@${p.handle}`) : null,
+          h('span', {}, p.posted_at ? `${hm(p.posted_at)} · ${ago(p.posted_at)}` : 'time unknown')),
+        h('blockquote', { class: 'twitter-tweet', 'data-dnt': 'true', 'data-conversation': 'none' }, ext(p.url, 'View this post on X'))));
+    }
+    box.replaceChildren(chips, note, ...out);
+    loadXWidgets(box);
   }
 
   // ── Detail ──
@@ -340,7 +389,7 @@
 
   // ── Realtime: SSE, polling fallback ──
   let pollTimer = null, refreshTimer = null, sseFailures = 0;
-  const scheduleRefresh = () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => { if (document.getElementById('list')) refreshTop(); }, 1200); };
+  const scheduleRefresh = () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => { if (document.getElementById('list')) refreshTop(); else if (document.getElementById('social')) loadSocial(); }, 1200); };
   function startPolling() {
     if (pollTimer) return;
     setMode('polling');

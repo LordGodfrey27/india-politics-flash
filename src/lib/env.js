@@ -51,6 +51,9 @@ export function getConfig() {
     llmOutputUsdPerMTok: num('LLM_OUTPUT_USD_PER_MTOK', 5),
     llmDailyBudgetUsd: num('LLM_DAILY_BUDGET_USD', 5),
     llmMonthlyBudgetUsd: num('LLM_MONTHLY_BUDGET_USD', 100),
+    // Social (official party X posts via Meltwater saved search)
+    meltwaterApiKey: str('MELTWATER_API_KEY', ''),
+    meltwaterSearchId: str('MELTWATER_SEARCH_ID', ''),
     // Freshness / ops
     staleAfterMinutes: num('STALE_AFTER_MINUTES', 30),
     workerHeartbeatMaxAgeSeconds: num('WORKER_HEARTBEAT_MAX_AGE_SECONDS', 90),

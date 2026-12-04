@@ -1,0 +1,5 @@
+[
+  { "platform": "x", "handle": "INCIndia", "name": "Indian National Congress", "party": "INC" },
+  { "platform": "x", "handle": "IYC", "name": "Indian Youth Congress", "party": "INC (youth wing)" },
+  { "platform": "x", "handle": "AamAadmiParty", "name": "Aam Aadmi Party", "party": "AAP" }
+]

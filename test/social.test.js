@@ -1,0 +1,47 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { tmpDb } from './helpers.js';
+import { pollMeltwaterSocial, findDocuments, mapDocument, exportSocial } from '../src/pipeline/social-meltwater.js';
+
+const accounts = [{ platform: 'x', handle: 'INCIndia', name: 'Indian National Congress', party: 'INC' },
+  { platform: 'x', handle: 'IYC', name: 'Indian Youth Congress', party: 'INC' }, { platform: 'x', handle: 'AamAadmiParty', name: 'Aam Aadmi Party', party: 'AAP' }];
+
+test('not configured without key and search id', async () => {
+  assert.equal((await pollMeltwaterSocial(tmpDb(), { accounts })).status, 'not_configured');
+});
+
+test('Meltwater X results: IDs stored, only listed accounts kept, idempotent, apikey header sent', async () => {
+  const db = tmpDb();
+  let seen;
+  const now = new Date();
+  const body = { result: { documents: [
+    { document_external_id: '1860000000000000001', document_publish_date: now.toISOString(), document_authors: [{ author_handle: 'INCIndia', author_external_id: '42' }] },
+    { document_external_id: '1860000000000000002', document_url: 'https://x.com/AamAadmiParty/status/1860000000000000002', document_authors: [{}] },
+    { document_external_id: '1860000000000000003', document_authors: [{ author_handle: 'someone_else' }] },
+    { document_external_id: 'not-a-number' },
+  ] } };
+  const fetchImpl = async (url, opts) => { seen = { url, opts }; return new Response(JSON.stringify(body), { status: 200 }); };
+  const r = await pollMeltwaterSocial(db, { apiKey: 'k', searchId: '123', accounts, fetchImpl, now });
+  assert.equal(r.status, 'ok');
+  assert.equal(r.stored, 2);
+  assert.equal(r.otherAuthors, 1);
+  assert.equal(seen.url, 'https://api.meltwater.com/v3/search/123');
+  assert.equal(seen.opts.headers.apikey, 'k');
+  assert.equal((await pollMeltwaterSocial(db, { apiKey: 'k', searchId: '123', accounts, fetchImpl, now })).stored, 0);
+  const ex = exportSocial(db, accounts);
+  assert.equal(ex.posts.length, 2);
+  assert.ok(ex.posts.some((p) => p.url === 'https://x.com/AamAadmiParty/status/1860000000000000002'));
+  assert.ok(ex.posts.some((p) => p.url === 'https://x.com/INCIndia/status/1860000000000000001'));
+});
+
+test('errors are reported without exposing the key', async () => {
+  const r = await pollMeltwaterSocial(tmpDb(), { apiKey: 'secret-key', searchId: '9', accounts, fetchImpl: async () => new Response('no', { status: 401 }) });
+  assert.equal(r.status, 'error');
+  assert.ok(!JSON.stringify(r).includes('secret-key'));
+  assert.equal((await pollMeltwaterSocial(tmpDb(), { apiKey: 'k', searchId: 'abc', accounts })).status, 'error');
+});
+
+test('document finder and mapper are tolerant of envelope shape', () => {
+  assert.equal(findDocuments({ a: { b: [{ document_external_id: '1' }] } }).length, 1);
+  assert.equal(mapDocument({ document_external_id: '123456789', document_authors: [{ handle: '@iyc' }] }, accounts).handle, 'IYC');
+});
