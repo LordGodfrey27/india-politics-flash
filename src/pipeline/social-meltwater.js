@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../lib/logger.js';
+import { checkRobots } from '../lib/robots.js';
 
 const API = 'https://api.meltwater.com/v3';
 
@@ -24,7 +25,7 @@ export function findDocuments(obj, depth = 0) {
 
 const pick = (o, keys) => { for (const k of keys) if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; return null; };
 
-export function mapDocument(d, accounts) {
+export function mapDocument(d, accounts, authorHandles = {}) {
   const id = String(pick(d, ['document_external_id', 'external_id']) || '');
   if (!/^\d{5,25}$/.test(id)) return null; // X post IDs are numeric
   // Meltwater v3 uses "author" (object); older exports use "document_authors" (array).
@@ -32,6 +33,10 @@ export function mapDocument(d, accounts) {
     : (Array.isArray(d.author) ? d.author[0] : null)) || (d.document_authors || d.authors || [])[0] || {};
   let handle = pick(author, ['author_handle', 'handle', 'screen_name', 'username', 'author_screen_name', 'user_name']);
   if (!handle && typeof d.author === 'string') handle = d.author;
+  if (!handle) {
+    const aid = pick(author, ['external_id', 'author_external_id', 'id']);
+    if (aid && authorHandles[String(aid)]) handle = authorHandles[String(aid)];
+  }
   if (!handle) {
     const prof = pick(author, ['profile_url', 'author_profile_url', 'url']);
     const m = typeof prof === 'string' && prof.match(/(?:x|twitter)\.com\/(?:#!\/)?@?([A-Za-z0-9_]{1,15})(?:[/?#]|$)/);
@@ -71,10 +76,36 @@ export async function pollMeltwaterSocial(db, { apiKey, searchId, accounts, fetc
   let json;
   try { json = await res.json(); } catch { return { status: 'error', error: 'invalid JSON from Meltwater' }; }
   const docs = findDocuments(json);
+  // Resolve unknown numeric author ids to handles via X's public oEmbed (one post per author, cached).
+  const authorHandles = Object.fromEntries(db.all('SELECT author_external_id, handle FROM social_author').map((r) => [r.author_external_id, r.handle]));
+  const unresolved = new Map();
+  for (const d of docs) {
+    const aid = d.author && typeof d.author === 'object' ? d.author.external_id : null;
+    const pid = pick(d, ['document_external_id', 'external_id']);
+    if (aid && !(String(aid) in authorHandles) && !unresolved.has(String(aid)) && /^\d+$/.test(String(pid))) unresolved.set(String(aid), String(pid));
+  }
+  let resolvedNow = 0;
+  if (unresolved.size) {
+    const rob = await checkRobots('https://publish.twitter.com/oembed', { userAgent: 'IndiaPoliticsFlashBot/1.0',
+      fetchText: async (u) => { const r = await fetchImpl(u, { signal: AbortSignal.timeout(10_000) }); return { status: r.status, body: await r.text() }; } }).catch(() => ({ allowed: false }));
+    if (rob.allowed) {
+      for (const [aid, pid] of [...unresolved].slice(0, 20)) {
+        let h = null;
+        try {
+          const r = await fetchImpl(`https://publish.twitter.com/oembed?omit_script=1&dnt=true&url=${encodeURIComponent(`https://twitter.com/i/status/${pid}`)}`, { signal: AbortSignal.timeout(10_000) });
+          if (r.ok) { const j = await r.json(); const m = String(j.author_url || '').match(/(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})/); if (m) h = m[1]; }
+          else if (r.status !== 404 && r.status !== 403) continue; // transient: retry next time
+        } catch { continue; }
+        db.run('INSERT OR REPLACE INTO social_author(author_external_id, handle, resolved_at) VALUES (?,?,?)', aid, h, now.toISOString());
+        authorHandles[aid] = h;
+        resolvedNow++;
+      }
+    }
+  }
   let stored = 0, otherAuthors = 0, unknownAuthor = 0;
   const iso = now.toISOString();
   for (const d of docs) {
-    const m = mapDocument(d, accounts);
+    const m = mapDocument(d, accounts, authorHandles);
     if (!m) continue;
     if (m.skip === 'unknown_author') { unknownAuthor++; continue; }
     if (m.skip) { otherAuthors++; continue; }
@@ -88,7 +119,8 @@ export async function pollMeltwaterSocial(db, { apiKey, searchId, accounts, fetc
     ? Object.keys(docs[0].author).map((k) => `author.${k}:${filled(k)}/${docs.length}`) : [];
   const keys = docs[0] ? [...Object.keys(docs[0]).slice(0, 25), ...fill] : Object.keys(json || {}).slice(0, 10);
   logger.info('meltwater social polled', { found: docs.length, stored, otherAuthors });
-  return { status: 'ok', found: docs.length, stored, otherAuthors, unknownAuthor, keys };
+  const distinctAuthors = new Set(docs.map((d) => d.author?.external_id).filter(Boolean)).size;
+  return { status: 'ok', found: docs.length, stored, otherAuthors, unknownAuthor, distinctAuthors, resolvedNow, keys };
 }
 
 export function exportSocial(db, accounts, days = 7) {

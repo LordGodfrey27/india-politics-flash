@@ -61,3 +61,29 @@ test('handle is recovered from the author profile URL', () => {
   assert.equal(m.handle, 'INCIndia');
   assert.equal(mapDocument({ external_id: '1860000000000000012', author: { profile_url: 'https://x.com/SomeoneElse' } }, accounts).skip, 'other_author');
 });
+
+test('numeric author ids are resolved once via X oEmbed and cached', async () => {
+  const db = tmpDb();
+  const now = new Date();
+  const docs = [
+    { external_id: '1860000000000000021', published_date: now.toISOString(), author: { external_id: '111' } },
+    { external_id: '1860000000000000022', published_date: now.toISOString(), author: { external_id: '111' } },
+    { external_id: '1860000000000000023', published_date: now.toISOString(), author: { external_id: '999' } },
+  ];
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(url);
+    if (url.includes('api.meltwater.com')) return new Response(JSON.stringify({ result: { documents: docs } }), { status: 200 });
+    if (url.endsWith('/robots.txt')) return new Response('', { status: 404 });
+    if (url.includes('1860000000000000021')) return new Response(JSON.stringify({ author_url: 'https://twitter.com/IYC' }), { status: 200 });
+    return new Response(JSON.stringify({ author_url: 'https://twitter.com/random_user' }), { status: 200 });
+  };
+  const r = await pollMeltwaterSocial(db, { apiKey: 'k', searchId: '1', accounts, fetchImpl, now });
+  assert.equal(r.stored, 2);
+  assert.equal(r.otherAuthors, 1);
+  assert.equal(r.resolvedNow, 2);
+  const oembedCalls = calls.filter((u) => u.includes('oembed?')).length;
+  await pollMeltwaterSocial(db, { apiKey: 'k', searchId: '1', accounts, fetchImpl, now });
+  assert.equal(calls.filter((u) => u.includes('oembed?')).length, oembedCalls, 'cached authors are not looked up again');
+  assert.ok(exportSocial(db, accounts).posts.every((p) => p.handle === 'IYC'));
+});
