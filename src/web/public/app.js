@@ -414,5 +414,7 @@
   api('/api/status').then(applyStatus).catch(() => {});
   connect();
   setInterval(renderStatus, 30_000);
+  // Social view: re-read posts every 15 minutes (the worker refreshes them on the same cadence).
+  setInterval(() => { if (document.getElementById('social')) loadSocial(); }, 15 * 60_000);
   setInterval(() => { if (document.getElementById('list') && window.scrollY < 300 && !document.querySelector('details[open]')) renderList(); }, 60_000);
 })();

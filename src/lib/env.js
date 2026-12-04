@@ -54,6 +54,7 @@ export function getConfig() {
     // Social (official party X posts via Meltwater saved search)
     meltwaterApiKey: str('MELTWATER_API_KEY', ''),
     meltwaterSearchId: str('MELTWATER_SEARCH_ID', ''),
+    socialRefreshMinutes: num('SOCIAL_REFRESH_MINUTES', 15),
     // Freshness / ops
     staleAfterMinutes: num('STALE_AFTER_MINUTES', 30),
     workerHeartbeatMaxAgeSeconds: num('WORKER_HEARTBEAT_MAX_AGE_SECONDS', 90),

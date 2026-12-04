@@ -54,7 +54,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   await worker.drain();
   worker.maintenance();
   await worker.drain(); // any re-enrichment queued by maintenance
-  const social = await pollMeltwaterSocial(db, { apiKey: config.meltwaterApiKey, searchId: config.meltwaterSearchId, accounts: loadSocialAccounts(config.root) });
+  // Social media refreshes every SOCIAL_REFRESH_MINUTES (default 15), independent of the 5-minute news cycle.
+  const lastSocial = db.get("SELECT v FROM meta WHERE k = 'social_last_poll'")?.v;
+  const socialDue = !lastSocial || Date.now() - Date.parse(lastSocial) >= (config.socialRefreshMinutes - 1) * 60_000;
+  const social = socialDue
+    ? await pollMeltwaterSocial(db, { apiKey: config.meltwaterApiKey, searchId: config.meltwaterSearchId, accounts: loadSocialAccounts(config.root) })
+    : { status: 'skipped', error: `next refresh after ${new Date(Date.parse(lastSocial) + config.socialRefreshMinutes * 60_000).toISOString()}` };
+  if (social.status === 'ok') db.run("INSERT INTO meta(k, v) VALUES ('social_last_poll', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", new Date().toISOString());
   db.run('DELETE FROM worker_heartbeat');
   // Non-sensitive diagnostics as GitHub annotations (never prints secrets or article text).
   if (process.env.GITHUB_ACTIONS) {
