@@ -37,7 +37,7 @@ test('display formatting is in IST', () => {
 test('attached catalog validates with no errors', () => {
   const r = loadCatalog(getConfig().catalogPath);
   assert.deepEqual(r.errors, []);
-  assert.equal(r.feeds.filter((f) => f.enabled && !f.is_fallback).length, 20);
+  assert.equal(r.feeds.filter((f) => f.enabled && !f.is_fallback).length, 29);
   assert.ok(r.feeds.find((f) => f.id === 'ndtv-feedburner').is_fallback);
 });
 
@@ -48,6 +48,9 @@ test('ownership groups: BBC language services and India Today/Aaj Tak are one so
   assert.equal(pub['bbc-tamil'], pub['bbc-bangla']);
   assert.equal(pub['aajtak-hindi'], pub['indiatoday-india']);
   assert.notEqual(pub['hindu-national'], pub['ht-india']);
+  assert.equal(pub['livemint-politics'], pub['ht-india']);
+  assert.equal(pub['frontline'], pub['hindu-national']);
+  assert.equal(pub['et-politics'], pub['toi-india']);
   assert.equal(publisherFor({ id: 'ndtv-feedburner', url: 'https://feeds.feedburner.com/x' }), 'ndtv.com');
 });
 

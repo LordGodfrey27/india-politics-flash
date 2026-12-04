@@ -8,6 +8,8 @@ const TIERS = ['high', 'medium', 'fallback'];
 const OWNERSHIP_GROUPS = {
   'indiatoday.in': 'india-today-group', 'aajtak.in': 'india-today-group',
   'bbci.co.uk': 'bbc', 'bbc.co.uk': 'bbc', 'bbc.com': 'bbc',
+  'hindustantimes.com': 'ht-media', 'livemint.com': 'ht-media', 'livehindustan.com': 'ht-media',
+  'news18.com': 'network18', 'firstpost.com': 'network18',
 };
 const ID_PUBLISHER_OVERRIDES = { 'ndtv-feedburner': 'ndtv.com' };
 

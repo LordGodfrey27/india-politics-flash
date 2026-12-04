@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "catalog_name": "India Politics Flash — RSS Sources",
-  "generated_on": "2026-12-03",
+  "generated_on": "2026-12-04",
   "description": "Candidate publisher and news feeds; validate runtime availability and permissions before production.",
   "policy": {
     "timezone": "Asia/Kolkata",
@@ -262,6 +262,114 @@
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
+    },
+    {
+      "id": "theprint-politics",
+      "name": "ThePrint — Politics",
+      "url": "https://theprint.in/category/politics/feed/",
+      "language": "en",
+      "beat": "politics",
+      "tier": "high",
+      "poll_interval_minutes": 5,
+      "enabled": true,
+      "source_type": "publisher_rss",
+      "verification_state": "probe_ok_2026-12-04"
+    },
+    {
+      "id": "et-politics",
+      "name": "The Economic Times — Politics & Nation",
+      "url": "https://economictimes.indiatimes.com/news/politics-and-nation/rssfeeds/1052732854.cms",
+      "language": "en",
+      "beat": "politics",
+      "tier": "high",
+      "poll_interval_minutes": 5,
+      "enabled": true,
+      "source_type": "publisher_rss",
+      "verification_state": "probe_ok_2026-12-04"
+    },
+    {
+      "id": "toi-india",
+      "name": "The Times of India — India",
+      "url": "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms",
+      "language": "en",
+      "beat": "national_politics",
+      "tier": "medium",
+      "poll_interval_minutes": 5,
+      "enabled": true,
+      "source_type": "publisher_rss",
+      "verification_state": "probe_ok_2026-12-04"
+    },
+    {
+      "id": "livemint-politics",
+      "name": "Mint — Politics",
+      "url": "https://www.livemint.com/rss/politics",
+      "language": "en",
+      "beat": "politics",
+      "tier": "high",
+      "poll_interval_minutes": 5,
+      "enabled": true,
+      "source_type": "publisher_rss",
+      "verification_state": "probe_ok_2026-12-04"
+    },
+    {
+      "id": "thequint-news",
+      "name": "The Quint — News",
+      "url": "https://www.thequint.com/stories.rss?section=news",
+      "language": "en",
+      "beat": "national_politics",
+      "tier": "medium",
+      "poll_interval_minutes": 5,
+      "enabled": true,
+      "source_type": "publisher_rss",
+      "verification_state": "probe_ok_2026-12-04"
+    },
+    {
+      "id": "frontline",
+      "name": "Frontline",
+      "url": "https://frontline.thehindu.com/feeder/default.rss",
+      "language": "en",
+      "beat": "politics",
+      "tier": "high",
+      "poll_interval_minutes": 5,
+      "enabled": true,
+      "source_type": "publisher_rss",
+      "verification_state": "probe_ok_2026-12-04"
+    },
+    {
+      "id": "hindu-elections",
+      "name": "The Hindu — Elections",
+      "url": "https://www.thehindu.com/elections/feeder/default.rss",
+      "language": "en",
+      "beat": "elections",
+      "tier": "high",
+      "poll_interval_minutes": 5,
+      "enabled": true,
+      "source_type": "publisher_rss",
+      "verification_state": "probe_ok_2026-12-04"
+    },
+    {
+      "id": "abplive-india",
+      "name": "ABP Live — India",
+      "url": "https://www.abplive.com/news/india/feed",
+      "language": "hi",
+      "beat": "national_politics",
+      "tier": "medium",
+      "poll_interval_minutes": 5,
+      "enabled": true,
+      "source_type": "publisher_rss",
+      "verification_state": "probe_ok_2026-12-04"
+    },
+    {
+      "id": "tv9hindi-india",
+      "name": "TV9 Bharatvarsh — India",
+      "url": "https://www.tv9hindi.com/india/feed",
+      "language": "hi",
+      "beat": "national_politics",
+      "tier": "medium",
+      "poll_interval_minutes": 5,
+      "enabled": true,
+      "source_type": "publisher_rss",
+      "verification_state": "probe_ok_2026-12-04"
     }
   ],
   "optional_fallbacks": [
