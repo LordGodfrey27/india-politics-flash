@@ -68,23 +68,126 @@ export function anthropicTransport(cfg, fetchImpl = fetch) {
   };
 }
 
+async function errDetail(res) {
+  try { const e = await res.json(); const m = e?.error?.message || e?.error?.status || ''; return m ? ` (${String(m).slice(0, 160)})` : ''; } catch { return ''; }
+}
+
+async function timed(cfg, fn) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), cfg.llmTimeoutMs);
+  try { return await fn(ctrl.signal); } catch (e) {
+    if (e instanceof LlmUnavailable) throw e;
+    throw new LlmUnavailable(e.name === 'AbortError' ? 'LLM timeout' : 'LLM network error');
+  } finally { clearTimeout(timer); }
+}
+
+const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+/** Pick the newest stable Flash-Lite (else Flash) text model this key can call. */
+export function pickGeminiModel(models) {
+  const ok = models.filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
+    .map((m) => String(m.name || '').replace(/^models\//, ''))
+    .filter((n) => /^gemini-[\d.]+-flash/.test(n) && !/preview|exp|image|tts|live|audio|thinking|embed|latest|-\d{3,}$/.test(n));
+  const ver = (n) => parseFloat(n.match(/^gemini-([\d.]+)/)[1]);
+  const rank = (n) => (/flash-lite/.test(n) ? 0 : 1);
+  ok.sort((a, b) => rank(a) - rank(b) || ver(b) - ver(a) || a.length - b.length);
+  return ok[0] || null;
+}
+
+/** Google Gemini transport (free tier works). Model from GEMINI_MODEL, else auto-selected once per process. */
+export function geminiTransport(cfg, fetchImpl = fetch) {
+  const key = String(cfg.geminiApiKey).trim();
+  let model = cfg.geminiModel || null;
+  const resolveModel = async () => {
+    if (model) return model;
+    const res = await timed(cfg, (signal) => fetchImpl(`${GEMINI_BASE}/models?pageSize=1000`, { headers: { 'x-goog-api-key': key }, signal }));
+    if (!res.ok) throw new LlmUnavailable(`Gemini models HTTP ${res.status}${await errDetail(res)}`);
+    model = pickGeminiModel((await res.json()).models || []);
+    if (!model) throw new LlmUnavailable('Gemini: no usable Flash model for this key');
+    return model;
+  };
+  const t = async ({ system, user, maxTokens }) => {
+    const m = await resolveModel();
+    return timed(cfg, async (signal) => {
+      const res = await fetchImpl(`${GEMINI_BASE}/models/${encodeURIComponent(m)}:generateContent`, {
+        method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts: [{ text: user }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: Math.max(2048, maxTokens * 3), responseMimeType: 'application/json' },
+        }),
+      });
+      if (!res.ok) throw new LlmUnavailable(`Gemini HTTP ${res.status}${await errDetail(res)}`);
+      const j = await res.json();
+      const text = (j.candidates?.[0]?.content?.parts || []).map((p) => (p.thought ? '' : p.text || '')).join('');
+      return { text, inputTokens: j.usageMetadata?.promptTokenCount || 0, outputTokens: j.usageMetadata?.candidatesTokenCount || 0,
+        model: m, provider: 'gemini', free: true };
+    });
+  };
+  t.label = () => `gemini:${model || 'auto'}`;
+  return t;
+}
+
+/** Groq (OpenAI-compatible) transport. */
+export function groqTransport(cfg, fetchImpl = fetch) {
+  const key = String(cfg.groqApiKey).trim();
+  const t = async ({ system, user, maxTokens }) => timed(cfg, async (signal) => {
+    const res = await fetchImpl('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST', signal, headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model: cfg.groqModel, temperature: 0, max_tokens: Math.max(1024, maxTokens * 2),
+        response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+    });
+    if (!res.ok) throw new LlmUnavailable(`Groq HTTP ${res.status}${await errDetail(res)}`);
+    const j = await res.json();
+    return { text: j.choices?.[0]?.message?.content || '', inputTokens: j.usage?.prompt_tokens || 0, outputTokens: j.usage?.completion_tokens || 0,
+      model: j.model || cfg.groqModel, provider: 'groq', free: true };
+  });
+  t.label = () => `groq:${cfg.groqModel}`;
+  return t;
+}
+
+/** Try each configured provider in order; move to the next when one is unavailable (bad key, quota, outage). */
+export function chainTransport(list) {
+  const errors = [];
+  const t = async (req) => {
+    let last;
+    for (const tr of list) {
+      try { return await tr(req); } catch (e) {
+        if (!(e instanceof LlmUnavailable)) throw e;
+        last = e; errors.push(`${tr.label?.() || 'provider'}: ${e.message}`);
+      }
+    }
+    throw new LlmUnavailable(list.length > 1 ? `All providers failed — ${errors.slice(-list.length).join(' / ')}`.slice(0, 290) : last.message);
+  };
+  t.label = () => list.map((x) => x.label?.() || '?').join(' > ');
+  return t;
+}
+
+/** Providers in priority order, from whichever keys are configured. */
+export function configuredTransport(cfg) {
+  const list = [];
+  if (cfg.geminiApiKey) list.push(geminiTransport(cfg));
+  if (cfg.groqApiKey) list.push(groqTransport(cfg));
+  if (cfg.llmApiKey) { const a = anthropicTransport(cfg); a.label = () => `anthropic:${cfg.llmModel}`; list.push(a); }
+  return list.length ? chainTransport(list) : null;
+}
+
 /**
  * Create an LLM client. `transport` may be injected (tests use a mock).
  * Returns null-safe client: if no key configured, `available` is false and the pipeline uses heuristics.
  */
 export function createLlm(db, cfg, transport) {
-  const tr = transport || (cfg.llmApiKey ? anthropicTransport(cfg) : null);
-  const record = (purpose, model, inTok, outTok, ok, error, ref) => {
-    const cost = (inTok * cfg.llmInputUsdPerMTok + outTok * cfg.llmOutputUsdPerMTok) / 1e6;
+  const tr = transport || configuredTransport(cfg);
+  const record = (purpose, model, inTok, outTok, ok, error, ref, r = null) => {
+    const cost = r?.free ? 0 : (inTok * cfg.llmInputUsdPerMTok + outTok * cfg.llmOutputUsdPerMTok) / 1e6;
     db.run('INSERT INTO model_call(at, provider, model, purpose, input_tokens, output_tokens, cost_usd, ok, error, ref) VALUES (?,?,?,?,?,?,?,?,?,?)',
-      new Date().toISOString(), cfg.llmProvider, model, purpose, inTok, outTok, cost, ok ? 1 : 0, error ? String(error).slice(0, 300) : null, ref ?? null);
+      new Date().toISOString(), r?.provider || cfg.llmProvider, model, purpose, inTok, outTok, cost, ok ? 1 : 0, error ? String(error).slice(0, 300) : null, ref ?? null);
   };
   let circuitOpenUntil = 0, consecutiveFailures = 0;
   return {
     get available() { return !!tr && Date.now() >= circuitOpenUntil && !budgetStatus(db, cfg).exceeded; },
-    model: cfg.llmModel,
+    get model() { return tr?.label ? tr.label() : cfg.llmModel; },
     status() {
-      return { configured: !!tr, circuitOpen: Date.now() < circuitOpenUntil, budget: budgetStatus(db, cfg), model: cfg.llmModel };
+      return { configured: !!tr, circuitOpen: Date.now() < circuitOpenUntil, budget: budgetStatus(db, cfg), model: tr?.label ? tr.label() : cfg.llmModel };
     },
     /** @returns {Promise<any>} validated object */
     async structured({ purpose, system, user, schema, maxTokens = 900, ref }) {
@@ -106,10 +209,10 @@ export function createLlm(db, cfg, transport) {
           const obj = extractJson(r.text);
           const errs = validate(schema, obj);
           if (errs.length) throw new LlmInvalidOutput(errs.slice(0, 5).join('; '));
-          record(purpose, r.model || cfg.llmModel, r.inputTokens, r.outputTokens, true, null, ref);
+          record(purpose, r.model || cfg.llmModel, r.inputTokens, r.outputTokens, true, null, ref, r);
           return { value: obj, model: r.model || cfg.llmModel };
         } catch (e) {
-          record(purpose, r.model || cfg.llmModel, r.inputTokens, r.outputTokens, false, `invalid_output: ${e.message}`, ref);
+          record(purpose, r.model || cfg.llmModel, r.inputTokens, r.outputTokens, false, `invalid_output: ${e.message}`, ref, r);
           logger.warn('LLM output rejected', { purpose, attempt, error: e.message.slice(0, 200) });
           if (attempt === 2) throw e;
           prompt = `${user}\n\nYour previous reply was rejected by the validator (${e.message.slice(0, 300)}). Reply again with ONLY one JSON object that satisfies the schema.`;
@@ -133,14 +236,16 @@ Rules:
 - sensitivity flags: mark true when the item concerns election results, unrest/violence, national security, communal matters, legal proceedings, or allegations against identifiable people (defamation_risk).
 - wire_agency: PTI/ANI/IANS/UNI/Reuters/AP/AFP if the input indicates wire copy, else null.
 - sentiment: the tone of the reported EVENT (positive = e.g. approvals, launches, agreements, wins; negative = e.g. violence, arrests, scandals, conflict, setbacks; otherwise neutral). It is never a judgement of any person, party or ideology.
+- key_points: 2-5 short English bullets (max ~25 words each) giving the key facts of the story, using ONLY what the headline and teaser say, attributed where they report a claim ("<publisher> reported...", "X said..."). Fewer bullets if the input is thin; never pad, speculate or add background. Use [] if nothing beyond the headline is known.
 - No persuasion, no advocacy, no targeting.
 Reply with ONLY a JSON object with exactly these keys:
 politics_relevance (number), headline_en, summary_en, entities {people[], parties[], organizations[], locations[]}, states[] (Indian states/UTs),
 topics[] (1-4 of: elections, parliament_government, parties_leaders, state_politics, courts_institutions, protests, international, policy_economy, security, other_politics),
 urgency (breaking|developing|routine), event_at (string|null), why_it_matters, claim_type (statement|allegation|reported_fact|official_action|result|mixed),
-sensitivity {election_result, unrest, national_security, communal, legal, defamation_risk} (booleans), wire_agency (string|null), sentiment (positive|neutral|negative).`;
+sensitivity {election_result, unrest, national_security, communal, legal, defamation_risk} (booleans), wire_agency (string|null), sentiment (positive|neutral|negative), key_points (string[]).`;
 
 export const SYNTH_SYSTEM = `You are a neutral wire-desk editor. You receive several news reports (headlines + short English summaries, with publisher names) that an automated system grouped as the same event.
 Write a combined flash using ONLY what the reports say. Attribute claims. Never add facts, names, numbers or confirmations.
 If the reports materially contradict each other on a factual point (numbers, outcomes, who did what), set conflicting_claims=true and describe the conflict neutrally in conflict_note; otherwise conflicting_claims=false and conflict_note=null.
-Reply with ONLY a JSON object: {"headline_en": string, "summary_en": string (1-2 sentences), "why_it_matters": string, "conflicting_claims": boolean, "conflict_note": string|null}`;
+key_points: 3-5 short bullets (max ~25 words each) covering the key facts across the reports, each attributed to the publisher(s) that reported it (e.g. "NDTV and The Hindu reported..."). Only facts present in the reports; fewer bullets rather than padding.
+Reply with ONLY a JSON object: {"headline_en": string, "summary_en": string (1-2 sentences), "why_it_matters": string, "conflicting_claims": boolean, "conflict_note": string|null, "key_points": string[]}`;

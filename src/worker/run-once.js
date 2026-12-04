@@ -10,6 +10,7 @@ import { loadCatalog, syncCatalog, isFeedEnabled } from '../pipeline/catalog.js'
 import { createLlm, describeKey } from '../pipeline/llm.js';
 import { createWorker } from './index.js';
 import { sweepOutOfScope } from '../pipeline/flash.js';
+import { processArticle } from '../pipeline/process.js';
 import { listFlashes, flashDetail } from '../web/queries.js';
 import { getSystemStatus } from '../web/status.js';
 import { pollMeltwaterSocial, exportSocial, loadSocialAccounts, backfillHandles } from '../pipeline/social-meltwater.js';
@@ -40,6 +41,19 @@ export function exportSiteData(db, cfg = config) {
   };
 }
 
+export async function backfillSummaries(db, llm, cfg, limit) {
+  if (!llm?.available || limit <= 0) return 0;
+  const rows = db.all(`SELECT a.id FROM raw_article a JOIN flash f ON f.event_id = a.event_id
+      WHERE a.enrich_status = 'fallback' AND f.status = 'published' AND f.is_demo = 0 AND f.sort_at >= ?
+      ORDER BY f.sort_at DESC LIMIT ?`, new Date(Date.now() - 2 * 86400_000).toISOString(), limit);
+  let n = 0;
+  for (const r of rows) {
+    if (!llm.available) break;
+    try { const out = await processArticle(db, r.id, { llm, cfg, reenrich: true }); if (out.outcome === 'done') n++; } catch (e) { logger.warn('summary backfill failed', { article: r.id, error: e.message }); }
+  }
+  return n;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const exportPath = process.argv.includes('--export') ? process.argv[process.argv.indexOf('--export') + 1] : null;
   const catalog = loadCatalog(config.catalogPath);
@@ -56,6 +70,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   worker.maintenance();
   await worker.drain(); // any re-enrichment queued by maintenance
   const outOfScope = sweepOutOfScope(db);
+  // Backfill: give a few recent headline-only stories an AI summary each pass (keeps within free-tier quotas).
+  const summarised = await backfillSummaries(db, llm, config, Number(process.env.SUMMARY_BACKFILL_PER_RUN || 6));
   // Social media refreshes every SOCIAL_REFRESH_MINUTES (default 15), independent of the 5-minute news cycle.
   const lastSocial = db.get("SELECT v FROM meta WHERE k = 'social_last_poll'")?.v;
   const socialDue = !lastSocial || Date.now() - Date.parse(lastSocial) >= (config.socialRefreshMinutes - 1) * 60_000;
@@ -69,12 +85,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (process.env.GITHUB_ACTIONS) {
     const since = new Date(started).toISOString();
     const mc = db.get('SELECT COUNT(*) n, IFNULL(SUM(ok),0) ok FROM model_call WHERE at >= ?', since);
+    const okModel = db.get('SELECT provider, model FROM model_call WHERE ok = 1 AND at >= ? ORDER BY id DESC LIMIT 1', since);
     const lastErr = db.get('SELECT error FROM model_call WHERE ok = 0 AND at >= ? ORDER BY id DESC LIMIT 1', since);
     const arts = Object.fromEntries(db.all('SELECT enrich_status s, COUNT(*) c FROM raw_article WHERE fetched_at >= ? GROUP BY s', since).map((r) => [r.s, r.c]));
     const clean = (x) => String(x || '').replace(/[\r\n%]/g, ' ').slice(0, 300);
     const sc = (x) => String(x || '').replace(/[\r\n%]/g, ' ').slice(0, 400);
     console.log(`::notice title=Social (Meltwater)::status=${social.status}${social.error ? ` error=${sc(social.error)}` : ''}${social.found !== undefined ? ` found=${social.found} stored=${social.stored} other_authors=${social.otherAuthors} unknown_author=${social.unknownAuthor} distinct_authors=${social.distinctAuthors} trusted_scope=${social.trustScope} relabelled=${social.relabelled} authors=[${sc((social.authorSamples || []).join(' | '))}]` : ''}`);
-    console.log(`::notice title=Worker pass::LLM configured=${llm.status().configured ? 'yes' : 'NO (secret LLM_API_KEY missing)'} model=${config.llmModel} key=${describeKey(config.llmApiKey)}; model calls ok=${mc.ok}/${mc.n}${lastErr ? `; last LLM error: ${clean(lastErr.error)}` : ''}; out_of_scope_hidden=${outOfScope}; new articles by outcome=${clean(JSON.stringify(arts))}`);
+    console.log(`::notice title=Worker pass::LLM configured=${llm.status().configured ? 'yes' : 'NO (no GEMINI_API_KEY / GROQ_API_KEY / LLM_API_KEY)'} providers=${llm.model} gemini_key=${describeKey(config.geminiApiKey)} anthropic_key=${describeKey(config.llmApiKey)}; model calls ok=${mc.ok}/${mc.n}${lastErr ? `; last LLM error: ${clean(lastErr.error)}` : ''}${okModel ? `; answered_by=${okModel.provider}:${okModel.model}` : ''}; summaries_backfilled=${summarised}; out_of_scope_hidden=${outOfScope}; new articles by outcome=${clean(JSON.stringify(arts))}`);
     for (const f of db.all("SELECT id, consecutive_failures, last_error, disabled_reason FROM feed_source WHERE id NOT LIKE 'demo-%' AND (consecutive_failures > 0 OR disabled_reason IS NOT NULL) AND is_fallback = 0")) {
       console.log(`::warning title=Feed ${f.id}::${clean(f.disabled_reason || `${f.consecutive_failures} consecutive failures: ${f.last_error}`)}`);
     }

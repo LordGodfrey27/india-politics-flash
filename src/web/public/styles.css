@@ -121,3 +121,10 @@ summary:hover { color: var(--ink); }
 .post { padding: 18px 0; border-bottom: 1px solid var(--line); }
 .post .twitter-tweet { margin: 8px 0 0 !important; }
 blockquote.twitter-tweet { border-left: 2px solid var(--line-2); padding: 6px 0 6px 12px; margin: 8px 0 0; font-size: 14px; }
+
+/* Summary bullets */
+details.kp:not([open]) + details { margin-left: 14px; }
+.flash .body > details { display: inline-block; vertical-align: top; }
+.flash .body > details[open] { display: block; margin-left: 0; }
+.points { margin: 6px 0 2px; padding-left: 18px; color: var(--ink-2); }
+.points li { margin: 3px 0; }

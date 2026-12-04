@@ -59,6 +59,8 @@ export const SENTIMENT = ['positive', 'neutral', 'negative'];
 
 const str = (max, extra = {}) => ({ type: 'string', maxLength: max, ...extra });
 const strArr = (maxItems = 15) => ({ type: 'array', maxItems, items: str(120) });
+/** 0-5 short attributed bullets, drawn only from the input reports. */
+const KEY_POINTS = { type: 'array', maxItems: 5, items: str(240, { minLength: 3 }) };
 
 /** Schema for the per-article LLM enrichment response. */
 export const ENRICH_SCHEMA = {
@@ -66,6 +68,7 @@ export const ENRICH_SCHEMA = {
   required: ['politics_relevance', 'headline_en', 'summary_en', 'entities', 'topics', 'urgency', 'event_at',
     'why_it_matters', 'claim_type', 'sensitivity', 'wire_agency', 'states', 'sentiment'],
   properties: {
+    key_points: KEY_POINTS,
     sentiment: { type: 'string', enum: ['positive', 'neutral', 'negative'] },
     politics_relevance: { type: 'number', minimum: 0, maximum: 1 },
     headline_en: str(160, { minLength: 5 }),
@@ -95,6 +98,7 @@ export const SYNTH_SCHEMA = {
   type: 'object', additionalProperties: false,
   required: ['headline_en', 'summary_en', 'why_it_matters', 'conflicting_claims', 'conflict_note'],
   properties: {
+    key_points: KEY_POINTS,
     headline_en: str(160, { minLength: 5 }),
     summary_en: str(420, { minLength: 10 }),
     why_it_matters: str(240, { minLength: 5 }),
@@ -136,6 +140,7 @@ export const FLASH_SCHEMA = {
     urgency: { type: 'string', enum: URGENCY },
     sentiment: { type: 'string', enum: SENTIMENT },
     why_it_matters: str(300),
+    key_points: KEY_POINTS,
     caveat: { type: 'string', maxLength: 400, nullable: true },
     revision: { type: 'integer', minimum: 1 },
     is_demo: { type: 'boolean' },

@@ -159,6 +159,8 @@
         h('h2', { id: `h-${f.event_key}` }, detail ? f.headline_en : h('a', { href: `/flash/${encodeURIComponent(f.event_key)}` }, f.headline_en)),
         isPlaceholderSummary(f) ? null : h('p', { class: 'summary' }, f.summary_en),
         strong ? h('p', { class: 'caution' }, (f.caveat || '').split(/(?<=\.)\s+/).filter((x) => !/Automated summary unavailable|Publication time unknown|English translation pending|replaced with the fetch time/i.test(x)).join(' ')) : null,
+        f.key_points?.length ? h('details', { class: 'kp', open: detail || null }, h('summary', {}, 'Summary'),
+          h('ul', { class: 'points' }, ...f.key_points.map((k) => h('li', {}, k)))) : null,
         detail ? more : h('details', {}, h('summary', {}, 'Details'), more)));
   }
 

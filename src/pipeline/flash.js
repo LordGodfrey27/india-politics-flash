@@ -35,10 +35,10 @@ const stable = (p) => JSON.stringify({ ...p, updated_at: undefined, revision: un
 async function maybeSynthesize(db, event, sources, llm) {
   if (sources.length < 2) return null;
   const cached = event.synth_json ? JSON.parse(event.synth_json) : null;
-  if (cached && event.synth_source_count >= sources.length) return cached;
+  if (cached && event.synth_source_count >= sources.length && (Array.isArray(cached.key_points) || !llm?.available)) return cached;
   if (!llm?.available) return cached;
   const user = sources.slice(0, 8).map((s, i) =>
-    `Report ${i + 1} — ${s.feed_name} (${s.published_at || 'time unknown'}):\nHeadline: ${s.enr.headline_en}\nSummary: ${s.enr.summary_en}`).join('\n\n');
+    `Report ${i + 1} — ${s.feed_name} (${s.published_at || 'time unknown'}):\nHeadline: ${s.enr.headline_en}\nSummary: ${s.enr.summary_en}${s.enr.key_points?.length ? `\nPoints: ${s.enr.key_points.join(' | ')}` : ''}`).join('\n\n');
   try {
     const { value } = await llm.structured({ purpose: 'synthesize_event', system: SYNTH_SYSTEM, user, schema: SYNTH_SCHEMA, maxTokens: 600, ref: `event:${event.id}` });
     db.run('UPDATE news_event SET synth_json=?, synth_source_count=? WHERE id=?', JSON.stringify(value), sources.length, event.id);
@@ -141,6 +141,7 @@ export async function buildFlash(db, eventId, { llm = null, cfg = {}, reason = '
     topics: topics.length ? topics : ['other_politics'],
     urgency,
     sentiment: majoritySentiment(sources),
+    key_points: (synth?.key_points?.length ? synth.key_points : primary.enr.key_points || []).slice(0, 5).map((k) => truncate(String(k), 240)),
     why_it_matters: truncate(override.why_it_matters || synth?.why_it_matters || primary.enr.why_it_matters || 'Unknown from available reporting.', 300),
     caveat: caveats.length ? truncate([override.caveat, ...caveats].filter(Boolean).join(' '), 400) : (override.caveat || null),
     revision: 1,
