@@ -84,18 +84,20 @@ export async function pollMeltwaterSocial(db, { apiKey, searchId, accounts, fetc
     const pid = pick(d, ['document_external_id', 'external_id']);
     if (aid && !(String(aid) in authorHandles) && !unresolved.has(String(aid)) && /^\d+$/.test(String(pid))) unresolved.set(String(aid), String(pid));
   }
-  let resolvedNow = 0;
+  let resolvedNow = 0, oembedDiag = '';
   if (unresolved.size) {
     const rob = await checkRobots('https://publish.twitter.com/oembed', { userAgent: 'IndiaPoliticsFlashBot/1.0',
       fetchText: async (u) => { const r = await fetchImpl(u, { signal: AbortSignal.timeout(10_000) }); return { status: r.status, body: await r.text() }; } }).catch(() => ({ allowed: false }));
+    oembedDiag = `robots=${rob.allowed ? 'allow' : rob.transient ? 'unreachable' : 'disallow'}`;
     if (rob.allowed) {
       for (const [aid, pid] of [...unresolved].slice(0, 20)) {
         let h = null;
         try {
           const r = await fetchImpl(`https://publish.twitter.com/oembed?omit_script=1&dnt=true&url=${encodeURIComponent(`https://twitter.com/i/status/${pid}`)}`, { signal: AbortSignal.timeout(10_000) });
+          if (!oembedDiag.includes('first_status')) oembedDiag += ` first_status=${r.status}`;
           if (r.ok) { const j = await r.json(); const m = String(j.author_url || '').match(/(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})/); if (m) h = m[1]; }
           else if (r.status !== 404 && r.status !== 403) continue; // transient: retry next time
-        } catch { continue; }
+        } catch (e) { if (!oembedDiag.includes('first_status')) oembedDiag += ` first_error=${e.name}`; continue; }
         db.run('INSERT OR REPLACE INTO social_author(author_external_id, handle, resolved_at) VALUES (?,?,?)', aid, h, now.toISOString());
         authorHandles[aid] = h;
         resolvedNow++;
@@ -120,7 +122,7 @@ export async function pollMeltwaterSocial(db, { apiKey, searchId, accounts, fetc
   const keys = docs[0] ? [...Object.keys(docs[0]).slice(0, 25), ...fill] : Object.keys(json || {}).slice(0, 10);
   logger.info('meltwater social polled', { found: docs.length, stored, otherAuthors });
   const distinctAuthors = new Set(docs.map((d) => d.author?.external_id).filter(Boolean)).size;
-  return { status: 'ok', found: docs.length, stored, otherAuthors, unknownAuthor, distinctAuthors, resolvedNow, keys };
+  return { status: 'ok', found: docs.length, stored, otherAuthors, unknownAuthor, distinctAuthors, resolvedNow, oembedDiag, keys };
 }
 
 export function exportSocial(db, accounts, days = 7) {
