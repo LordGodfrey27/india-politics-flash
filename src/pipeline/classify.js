@@ -160,6 +160,31 @@ export function heuristicSentiment(text) {
   return 'neutral';
 }
 
+// India scope: a story must carry a clear Indian political signal. Ambiguous words ("congress", "parliament",
+// "supreme court", "president") do not count on their own, so US/UK/world politics is excluded.
+const INDIA_SIGNALS = [
+  'india', 'indian', 'indians', 'bharat', 'new delhi', 'delhi', 'lok sabha', 'rajya sabha', 'vidhan sabha', 'vidhan parishad',
+  'niti aayog', 'election commission of india', 'eci', 'cbi', 'enforcement directorate', 'lokayukta', 'panchayat', 'zila parishad',
+  'chief minister', 'deputy chief minister', 'mla', 'mlas', 'mlc', 'union minister', 'union cabinet', 'union government',
+  'centre', "centre's", 'modi', 'pm modi', 'rahul gandhi', 'sonia gandhi', 'priyanka gandhi', 'kharge', 'amit shah', 'nadda', 'yogi adityanath',
+  'kejriwal', 'mamata', 'stalin', 'naidu', 'owaisi', 'fadnavis', 'shinde', 'sharad pawar', 'ajit pawar', 'thackeray', 'nitish', 'tejashwi',
+  'siddaramaiah', 'shivakumar', 'revanth reddy', 'jaishankar', 'rajnath', 'sitharaman', 'tharoor', 'omar abdullah', 'mehbooba', 'hemant soren',
+  'bhagwant mann', 'himanta', 'vijayan', 'akhilesh', 'mayawati', 'chandrababu', 'jagan', 'kcr', 'pawan kalyan', 'kumaraswamy', 'dhami',
+  'nda', 'upa', 'india bloc', 'rss', 'sangh parivar', 'rupee', 'aadhaar', 'gst council',
+  'भारत', 'भारतीय', 'केंद्र', 'मोदी', 'लोकसभा', 'राज्यसभा', 'विधानसभा', 'मुख्यमंत्री', 'भाजपा', 'बीजेपी', 'कांग्रेस', 'दिल्ली', 'सपा', 'बसपा',
+  'இந்திய', 'தமிழ்நாடு', 'தமிழக', 'முதல்வர்', 'திமுக', 'அதிமுக', 'பாஜக', 'சென்னை', 'சட்டமன்ற', 'சட்டப்பேரவை',
+  'ভারত', 'পশ্চিমবঙ্গ', 'কলকাতা', 'তৃণমূল', 'বিজেপি', 'মুখ্যমন্ত্রী', 'বিধানসভা',
+];
+const INDIA_PARTY_CODES = ['BJP', 'AAP', 'TMC', 'DMK', 'AIADMK', 'TVK', 'SP', 'BSP', 'CPI(M)', 'Shiv Sena', 'NCP', 'JD(U)', 'RJD', 'TDP', 'YSRCP', 'BRS', 'BJD', 'JMM', 'NC', 'PDP'];
+
+/** True when the text clearly concerns India (states, Indian parties, leaders, institutions). */
+export function isIndiaRelated(text) {
+  const t = ` ${String(text || '').toLowerCase()} `;
+  if (INDIA_SIGNALS.some((k) => has(t, k))) return true;
+  if (extractStates(t).length) return true;
+  return extractParties(t).some((p) => INDIA_PARTY_CODES.includes(p));
+}
+
 export function heuristicUrgency(title) {
   return /\b(breaking|just in|live updates?)\b|ब्रेकिंग|बड़ी खबर|பிரேக்கிங்|ব্রেকিং/i.test(String(title)) ? 'breaking' : 'routine';
 }

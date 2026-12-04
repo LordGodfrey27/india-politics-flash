@@ -9,6 +9,7 @@ import { openDb } from '../db/index.js';
 import { loadCatalog, syncCatalog, isFeedEnabled } from '../pipeline/catalog.js';
 import { createLlm } from '../pipeline/llm.js';
 import { createWorker } from './index.js';
+import { sweepOutOfScope } from '../pipeline/flash.js';
 import { listFlashes, flashDetail } from '../web/queries.js';
 import { getSystemStatus } from '../web/status.js';
 import { pollMeltwaterSocial, exportSocial, loadSocialAccounts, backfillHandles } from '../pipeline/social-meltwater.js';
@@ -54,6 +55,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   await worker.drain();
   worker.maintenance();
   await worker.drain(); // any re-enrichment queued by maintenance
+  const outOfScope = sweepOutOfScope(db);
   // Social media refreshes every SOCIAL_REFRESH_MINUTES (default 15), independent of the 5-minute news cycle.
   const lastSocial = db.get("SELECT v FROM meta WHERE k = 'social_last_poll'")?.v;
   const socialDue = !lastSocial || Date.now() - Date.parse(lastSocial) >= (config.socialRefreshMinutes - 1) * 60_000;
@@ -72,7 +74,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const clean = (x) => String(x || '').replace(/[\r\n%]/g, ' ').slice(0, 300);
     const sc = (x) => String(x || '').replace(/[\r\n%]/g, ' ').slice(0, 400);
     console.log(`::notice title=Social (Meltwater)::status=${social.status}${social.error ? ` error=${sc(social.error)}` : ''}${social.found !== undefined ? ` found=${social.found} stored=${social.stored} other_authors=${social.otherAuthors} unknown_author=${social.unknownAuthor} distinct_authors=${social.distinctAuthors} trusted_scope=${social.trustScope} relabelled=${social.relabelled} authors=[${sc((social.authorSamples || []).join(' | '))}]` : ''}`);
-    console.log(`::notice title=Worker pass::LLM configured=${llm.status().configured ? 'yes' : 'NO (secret LLM_API_KEY missing)'} model=${config.llmModel}; model calls ok=${mc.ok}/${mc.n}${lastErr ? `; last LLM error: ${clean(lastErr.error)}` : ''}; new articles by outcome=${clean(JSON.stringify(arts))}`);
+    console.log(`::notice title=Worker pass::LLM configured=${llm.status().configured ? 'yes' : 'NO (secret LLM_API_KEY missing)'} model=${config.llmModel}; model calls ok=${mc.ok}/${mc.n}${lastErr ? `; last LLM error: ${clean(lastErr.error)}` : ''}; out_of_scope_hidden=${outOfScope}; new articles by outcome=${clean(JSON.stringify(arts))}`);
     for (const f of db.all("SELECT id, consecutive_failures, last_error, disabled_reason FROM feed_source WHERE id NOT LIKE 'demo-%' AND (consecutive_failures > 0 OR disabled_reason IS NOT NULL) AND is_fallback = 0")) {
       console.log(`::warning title=Feed ${f.id}::${clean(f.disabled_reason || `${f.consecutive_failures} consecutive failures: ${f.last_error}`)}`);
     }

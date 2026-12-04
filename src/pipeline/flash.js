@@ -53,6 +53,30 @@ async function maybeSynthesize(db, event, sources, llm) {
  * Build or update the flash for an event.
  * @returns {Promise<{flashId:number|null, changed:boolean, status?:string, revision?:number, errors?:string[]}>}
  */
+import { isIndiaRelated } from './classify.js';
+
+/** Hide recent published flashes that fail the India scope check (keeps an auditable revision). */
+export function sweepOutOfScope(db, days = 7) {
+  const rows = db.all("SELECT * FROM flash WHERE status = 'published' AND is_demo = 0 AND sort_at >= ?", new Date(Date.now() - days * 86400_000).toISOString());
+  let n = 0;
+  for (const f of rows) {
+    const p = JSON.parse(f.payload_json);
+    const text = [p.headline_en, p.original_headline, p.summary_en, ...p.states, ...Object.values(p.entities).flat(),
+      ...p.related_sources.map((r) => r.headline)].join(' ');
+    if (isIndiaRelated(text)) continue;
+    db.tx(() => {
+      const payload = { ...p, status: 'out_of_scope', revision: f.current_revision + 1, updated_at: new Date().toISOString() };
+      const seq = nextSeq(db);
+      db.run('UPDATE flash SET status=?, current_revision=?, payload_json=?, updated_at=?, seq=? WHERE id=?',
+        'out_of_scope', payload.revision, JSON.stringify(payload), payload.updated_at, seq, f.id);
+      db.run('INSERT INTO flash_revision(flash_id, revision, payload_json, reason, actor, created_at) VALUES (?,?,?,?,?,?)',
+        f.id, payload.revision, JSON.stringify(payload), 'out_of_scope: not Indian politics', 'agent', payload.updated_at);
+    });
+    n++;
+  }
+  return n;
+}
+
 export async function buildFlash(db, eventId, { llm = null, cfg = {}, reason = 'pipeline_update', actor = 'agent' } = {}) {
   const event = db.get('SELECT * FROM news_event WHERE id = ?', eventId);
   if (!event) return { flashId: null, changed: false };
@@ -130,6 +154,7 @@ export async function buildFlash(db, eventId, { llm = null, cfg = {}, reason = '
     existing.id, ver.reviewReasons.join('; ')) : null;
   let status = ver.hold && !approved ? 'held_for_review' : 'published';
   if (existing?.status === 'retracted') status = 'retracted';
+  if (existing?.status === 'out_of_scope') status = 'out_of_scope';
   payload.status = status;
 
   if (existing && stable(JSON.parse(existing.payload_json)) === stable(payload) && existing.status === status) {

@@ -34,7 +34,7 @@ test('cross-language deduplication: English + Hindi reports of the same event fo
     'Assembly passes education bill': TN,
     'विधानसभा ने शिक्षा विधेयक पारित किया': { ...TN, headline_en: 'Tamil Nadu Assembly passes state education policy bill' },
   });
-  const a1 = addArticle(db, en, { title: 'TN Assembly passes education bill' });
+  const a1 = addArticle(db, en, { title: 'Tamil Nadu: Assembly passes education bill' });
   const a2 = addArticle(db, hi, { title: 'तमिलनाडु विधानसभा ने शिक्षा विधेयक पारित किया' });
   await processArticle(db, a1, { llm, cfg });
   const r2 = await processArticle(db, a2, { llm, cfg });
@@ -55,7 +55,7 @@ test('unrelated stories do not cluster', async () => {
     'education bill': TN,
     'Maharashtra': { headline_en: 'Maharashtra Congress names candidates for municipal polls', entities: { people: [], parties: ['INC'], organizations: [], locations: ['Mumbai'] }, states: ['Maharashtra'], topics: ['elections'] },
   });
-  await processArticle(db, addArticle(db, a, { title: 'TN education bill passed' }), { llm, cfg });
+  await processArticle(db, addArticle(db, a, { title: 'Tamil Nadu education bill passed' }), { llm, cfg });
   await processArticle(db, addArticle(db, b, { title: 'Maharashtra Congress candidates list' }), { llm, cfg });
   assert.equal(db.get('SELECT COUNT(*) c FROM news_event').c, 2);
 });
@@ -66,7 +66,7 @@ test('wire copy repeated by different publishers is not independent corroboratio
   const b = insertFeed(db, { publisher: 'pubB.com' });
   const llm = mockLlm(db, cfg, { 'bypoll': { headline_en: 'Election Commission announces bypoll schedule for Kerala seat', topics: ['elections'], states: ['Kerala'], entities: { people: [], parties: [], organizations: ['Election Commission'], locations: [] } } });
   const desc = 'New Delhi, Dec 3 (PTI) The Election Commission on Thursday announced the schedule for the bypoll.';
-  await processArticle(db, addArticle(db, a, { title: 'EC announces bypoll schedule', description: desc }), { llm, cfg });
+  await processArticle(db, addArticle(db, a, { title: 'EC announces bypoll schedule in Kerala', description: desc }), { llm, cfg });
   const id2 = addArticle(db, b, { title: 'EC announces bypoll schedule for Kerala', description: desc });
   await processArticle(db, id2, { llm, cfg });
   const f = flashOf(db, id2);
@@ -109,7 +109,7 @@ test('high-stakes single-source claims are prominently unverified and sent to re
   const a = insertFeed(db);
   const llm = mockLlm(db, cfg, { 'clash': { headline_en: 'Clashes reported during rally in Manipur, says local outlet', topics: ['protests'], states: ['Manipur'], urgency: 'breaking',
     sensitivity: { election_result: false, unrest: true, national_security: false, communal: false, legal: false, defamation_risk: false } } });
-  const id = addArticle(db, a, { title: 'clash at rally' });
+  const id = addArticle(db, a, { title: 'clash at BJP rally in Manipur' });
   await processArticle(db, id, { llm, cfg });
   const f = flashOf(db, id);
   assert.equal(f.status, 'published'); // default policy: publish flagged
@@ -122,7 +122,7 @@ test('review gate: potentially defamatory single-source allegation is held until
   const a = insertFeed(db);
   const llm = mockLlm(db, cfg, { 'scam': { headline_en: 'Opposition leader alleges minister involved in tender irregularities', claim_type: 'allegation',
     sensitivity: { election_result: false, unrest: false, national_security: false, communal: false, legal: false, defamation_risk: true } } });
-  const id = addArticle(db, a, { title: 'Opposition leader alleges scam by minister' });
+  const id = addArticle(db, a, { title: 'Opposition leader alleges scam by Delhi minister' });
   await processArticle(db, id, { llm, cfg });
   let f = flashOf(db, id);
   assert.equal(f.status, 'held_for_review');
@@ -142,7 +142,7 @@ test('revision history is preserved and unchanged rebuilds do not create revisio
   const db = tmpDb();
   const a = insertFeed(db);
   const llm = mockLlm(db, cfg, { 'education': TN });
-  const id = addArticle(db, a, { title: 'education bill' });
+  const id = addArticle(db, a, { title: 'Tamil Nadu education bill' });
   await processArticle(db, id, { llm, cfg });
   const f = flashOf(db, id);
   const r = await buildFlash(db, f.event_id, { llm, cfg });
@@ -161,8 +161,8 @@ test('model-detected conflicts mark the flash disputed and open a review', async
   const a = insertFeed(db, { publisher: 'x.com' });
   const b = insertFeed(db, { publisher: 'y.com' });
   const llm = mockLlm(db, cfg, { __conflict: true, 'trust vote': { headline_en: 'Karnataka government wins trust vote in assembly', states: ['Karnataka'], entities: { people: [], parties: ['INC'], organizations: ['Karnataka Assembly'], locations: [] } } });
-  await processArticle(db, addArticle(db, a, { title: 'trust vote won 120' }), { llm, cfg });
-  const id = addArticle(db, b, { title: 'trust vote won 118' });
+  await processArticle(db, addArticle(db, a, { title: 'Karnataka trust vote won 120' }), { llm, cfg });
+  const id = addArticle(db, b, { title: 'Karnataka trust vote won 118' });
   await processArticle(db, id, { llm, cfg });
   const f = flashOf(db, id);
   assert.equal(f.payload.verification_status, 'disputed');
@@ -173,7 +173,7 @@ test('invalid model output is rejected, retried once, and recorded', async () =>
   const db = tmpDb();
   const a = insertFeed(db);
   const llm = mockLlm(db, cfg, { 'education': TN }, { invalidFirst: true });
-  const id = addArticle(db, a, { title: 'education bill' });
+  const id = addArticle(db, a, { title: 'Tamil Nadu education bill' });
   const r = await processArticle(db, id, { llm, cfg });
   assert.equal(r.outcome, 'done');
   assert.equal(db.get('SELECT COUNT(*) c FROM model_call WHERE ok = 0').c, 1);
@@ -200,7 +200,7 @@ test('cost ceiling stops model calls and uses fallback', async () => {
   db.run("INSERT INTO model_call(at, provider, model, purpose, cost_usd, ok) VALUES (?, 'anthropic', 'm', 'x', 999, 1)", new Date().toISOString());
   const llm = mockLlm(db, cfg, { 'education': TN });
   assert.equal(llm.available, false);
-  const r = await processArticle(db, addArticle(db, a, { title: 'Assembly education bill passed by government' }), { llm, cfg });
+  const r = await processArticle(db, addArticle(db, a, { title: 'Kerala Assembly education bill passed by government' }), { llm, cfg });
   assert.equal(r.outcome, 'fallback');
   assert.equal(llm.callCount(), 0);
 });
@@ -219,7 +219,7 @@ test('processing is idempotent', async () => {
   const db = tmpDb();
   const a = insertFeed(db);
   const llm = mockLlm(db, cfg, { 'education': TN });
-  const id = addArticle(db, a, { title: 'education bill' });
+  const id = addArticle(db, a, { title: 'Tamil Nadu education bill' });
   await processArticle(db, id, { llm, cfg });
   const before = llm.callCount();
   const r = await processArticle(db, id, { llm, cfg });
@@ -242,8 +242,8 @@ test('stories that only share a party name are NOT merged (no false corroboratio
     'delimitation': { headline_en: 'Tamil Nadu minister alleges DMK backed delimitation bill', entities: { people: [], parties: ['DMK'], organizations: [], locations: [] } },
     'alliance': { headline_en: 'Rahul Gandhi comments on ties with DMK and INDIA bloc', entities: { people: ['Rahul Gandhi'], parties: ['DMK'], organizations: [], locations: [] } },
   });
-  await processArticle(db, addArticle(db, a, { title: 'delimitation story' }), { llm, cfg });
-  const id = addArticle(db, b, { title: 'alliance story' });
+  await processArticle(db, addArticle(db, a, { title: 'DMK delimitation story' }), { llm, cfg });
+  const id = addArticle(db, b, { title: 'DMK alliance story' });
   await processArticle(db, id, { llm, cfg });
   assert.equal(db.get('SELECT COUNT(*) c FROM news_event').c, 2);
   assert.equal(flashOf(db, id).payload.verification_status, 'unverified_single_source');
@@ -253,11 +253,42 @@ test('sentiment: model value is carried to the flash; fallback uses the tone lex
   const db = tmpDb();
   const a = insertFeed(db);
   const llm = mockLlm(db, cfg, { 'violence': { headline_en: 'Violence reported after municipal poll results in Howrah', sentiment: 'negative', states: ['West Bengal'] } });
-  const id = addArticle(db, a, { title: 'Election violence in Howrah' });
+  const id = addArticle(db, a, { title: 'Election violence in Howrah, West Bengal' });
   await processArticle(db, id, { llm, cfg });
   assert.equal(flashOf(db, id).payload.sentiment, 'negative');
   const { heuristicSentiment } = await import('../src/pipeline/classify.js');
   assert.equal(heuristicSentiment('Cabinet approves new metro project, CM inaugurates station'), 'positive');
   assert.equal(heuristicSentiment('MLA arrested in bribery scam'), 'negative');
   assert.equal(heuristicSentiment('Parliament session to begin on Monday'), 'neutral');
+});
+
+test('India scope: world politics is excluded, Indian politics (any language) passes', async () => {
+  const { isIndiaRelated } = await import('../src/pipeline/classify.js');
+  for (const t of ['Burnham Heads to Commonwealth Summit Facing UK Reparations Call', 'Japan Works to Shield Takaichi From Any Xi Snub at China Summit',
+    "Paraguay's New President Overhauls Cabinet After Peña Ouster", 'US Congress passes budget bill', 'UK Parliament debates immigration'])
+    assert.equal(isIndiaRelated(t), false, t);
+  for (const t of ['Tech advances making drug detection harder: Karnataka Minister', 'Nitin Nabin Says BJP To Contest Uttarakhand Polls',
+    'Youth Congress workers protest at Telangana Bhavan', 'Jaishankar meets Chinese counterpart at SCO', 'मुख्यमंत्री ने विधानसभा में बजट पेश किया',
+    'திமுக அரசு புதிய திட்டம்', 'তৃণমূলের নতুন প্রার্থী তালিকা'])
+    assert.equal(isIndiaRelated(t), true, t);
+  const db = tmpDb();
+  const a = insertFeed(db);
+  const llm = mockLlm(db, cfg, {});
+  const r = await processArticle(db, addArticle(db, a, { title: 'Paraguay president overhauls cabinet after election defeat' }), { llm, cfg });
+  assert.equal(r.outcome, 'not_india');
+  assert.equal(llm.callCount(), 0);
+});
+
+test('already published non-India flashes are swept out of the feed', async () => {
+  const { sweepOutOfScope } = await import('../src/pipeline/flash.js');
+  const db = tmpDb();
+  const a = insertFeed(db);
+  const llm = mockLlm(db, cfg, { 'Commonwealth': { headline_en: 'Burnham heads to Commonwealth summit facing reparations call', states: [] } });
+  // bypass the new pre-check to simulate a flash published before it existed
+  const id = addArticle(db, a, { title: 'Commonwealth summit minister cabinet' });
+  await processArticle(db, id, { llm, cfg, reenrich: true });
+  assert.equal(flashOf(db, id).status, 'published');
+  assert.equal(sweepOutOfScope(db), 1);
+  assert.equal(flashOf(db, id).status, 'out_of_scope');
+  assert.equal(sweepOutOfScope(db), 0);
 });

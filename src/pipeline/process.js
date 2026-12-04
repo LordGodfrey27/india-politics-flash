@@ -1,5 +1,5 @@
 // Article processing: relevance prefilter -> enrichment (LLM or fallback) -> clustering -> flash build.
-import { heuristicRelevance, fallbackEnrichment, detectWireAgency } from './classify.js';
+import { heuristicRelevance, fallbackEnrichment, detectWireAgency, isIndiaRelated } from './classify.js';
 import { ENRICH_SCHEMA } from '../lib/schema.js';
 import { ENRICH_SYSTEM, LlmUnavailable } from './llm.js';
 import { assignEvent } from './cluster.js';
@@ -53,6 +53,11 @@ export async function processArticle(db, articleId, { llm, cfg = {}, reenrich = 
     return { outcome: 'irrelevant' };
   }
 
+  // India scope (cheap, before spending model tokens): headline + teaser must show an Indian political signal.
+  if (!reenrich && !isIndiaRelated(`${a.title} ${a.description || ''}`)) {
+    db.run("UPDATE raw_article SET enrich_status='irrelevant', relevance=0 WHERE id=?", a.id);
+    return { outcome: 'not_india' };
+  }
   const { enr, mode } = await enrichArticle(a, feed, llm);
   const threshold = mode === 'done' ? LLM_RELEVANCE_THRESHOLD : FALLBACK_RELEVANCE_THRESHOLD;
   if (enr.politics_relevance < threshold) {

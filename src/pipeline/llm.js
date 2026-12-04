@@ -116,7 +116,7 @@ Rules:
 - summary_en: 1-2 sentences in your own words, attributing claims ("X said", "according to <publisher>"). Do not copy the teaser verbatim. Distinguish allegations and statements from established facts.
 - event_at: ISO-8601 only if the input explicitly states when the event happened; otherwise null.
 - why_it_matters: one neutral sentence; if not inferable from input, write "Unknown from available reporting."
-- politics_relevance: 0..1. Sports, entertainment and lifestyle are < 0.2 unless there is a material political dimension.
+- politics_relevance: 0..1 for INDIAN politics only (Indian government, parties, leaders, elections, legislatures, courts, protests, India's foreign policy). Politics of other countries without a direct Indian angle is < 0.1. Sports, entertainment and lifestyle are < 0.2 unless there is a material political dimension.
 - sensitivity flags: mark true when the item concerns election results, unrest/violence, national security, communal matters, legal proceedings, or allegations against identifiable people (defamation_risk).
 - wire_agency: PTI/ANI/IANS/UNI/Reuters/AP/AFP if the input indicates wire copy, else null.
 - sentiment: the tone of the reported EVENT (positive = e.g. approvals, launches, agreements, wins; negative = e.g. violence, arrests, scandals, conflict, setbacks; otherwise neutral). It is never a judgement of any person, party or ideology.
