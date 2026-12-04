@@ -33,6 +33,15 @@ export function extractJson(text) {
   try { return JSON.parse(t.slice(a, b + 1)); } catch { throw new LlmInvalidOutput('Model output is not valid JSON'); }
 }
 
+/** Describe the stored key's shape without revealing it (for run diagnostics). */
+export function describeKey(key) {
+  const k = String(key || '');
+  const t = k.trim();
+  if (!t) return 'empty';
+  const kind = t.startsWith('sk-ant-api') ? 'anthropic-api-key' : t.startsWith('sk-ant-') ? 'anthropic-non-api-key' : t.startsWith('AIza') ? 'google-gemini-key' : t.startsWith('gsk_') ? 'groq-key' : t.startsWith('sk-') ? 'openai-style-key' : 'unrecognised';
+  return `${kind} len=${t.length}${k !== t ? ' (had surrounding spaces)' : ''}${/["'\s]/.test(t) ? ' (contains quotes/spaces)' : ''}`;
+}
+
 /** Anthropic Messages API transport. Returns {text, inputTokens, outputTokens}. */
 export function anthropicTransport(cfg, fetchImpl = fetch) {
   return async ({ system, user, maxTokens }) => {
@@ -41,10 +50,14 @@ export function anthropicTransport(cfg, fetchImpl = fetch) {
     try {
       const res = await fetchImpl(`${cfg.llmBaseUrl.replace(/\/$/, '')}/v1/messages`, {
         method: 'POST', signal: ctrl.signal,
-        headers: { 'content-type': 'application/json', 'x-api-key': cfg.llmApiKey, 'anthropic-version': '2023-06-01' },
+        headers: { 'content-type': 'application/json', 'x-api-key': String(cfg.llmApiKey).trim(), 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({ model: cfg.llmModel, max_tokens: maxTokens, temperature: 0, system, messages: [{ role: 'user', content: user }] }),
       });
-      if (!res.ok) throw new LlmUnavailable(`LLM HTTP ${res.status}`);
+      if (!res.ok) {
+        let detail = '';
+        try { const e = await res.json(); detail = e?.error?.message ? ` (${String(e.error.message).slice(0, 160)})` : ''; } catch { /* ignore */ }
+        throw new LlmUnavailable(`LLM HTTP ${res.status}${detail}`);
+      }
       const j = await res.json();
       const text = (j.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
       return { text, inputTokens: j.usage?.input_tokens || 0, outputTokens: j.usage?.output_tokens || 0, model: j.model || cfg.llmModel };
