@@ -55,6 +55,7 @@ export const TOPICS = ['elections', 'parliament_government', 'parties_leaders', 
 export const URGENCY = ['breaking', 'developing', 'routine'];
 export const VERIFICATION = ['unverified_single_source', 'corroborated', 'officially_confirmed', 'disputed'];
 export const FLASH_STATUS = ['published', 'held_for_review', 'retracted'];
+export const SENTIMENT = ['positive', 'neutral', 'negative'];
 
 const str = (max, extra = {}) => ({ type: 'string', maxLength: max, ...extra });
 const strArr = (maxItems = 15) => ({ type: 'array', maxItems, items: str(120) });
@@ -63,8 +64,9 @@ const strArr = (maxItems = 15) => ({ type: 'array', maxItems, items: str(120) })
 export const ENRICH_SCHEMA = {
   type: 'object', additionalProperties: false,
   required: ['politics_relevance', 'headline_en', 'summary_en', 'entities', 'topics', 'urgency', 'event_at',
-    'why_it_matters', 'claim_type', 'sensitivity', 'wire_agency', 'states'],
+    'why_it_matters', 'claim_type', 'sensitivity', 'wire_agency', 'states', 'sentiment'],
   properties: {
+    sentiment: { type: 'string', enum: ['positive', 'neutral', 'negative'] },
     politics_relevance: { type: 'number', minimum: 0, maximum: 1 },
     headline_en: str(160, { minLength: 5 }),
     summary_en: str(420, { minLength: 10 }),
@@ -111,7 +113,7 @@ export const FLASH_SCHEMA = {
   type: 'object', additionalProperties: false,
   required: ['event_key', 'status', 'politics_relevance', 'headline_en', 'summary_en', 'original_headline', 'original_language',
     'published_at', 'event_at', 'updated_at', 'source', 'verification_status', 'related_sources', 'entities', 'states', 'topics',
-    'urgency', 'why_it_matters', 'caveat', 'revision', 'is_demo', 'ai_generated'],
+    'urgency', 'sentiment', 'why_it_matters', 'caveat', 'revision', 'is_demo', 'ai_generated'],
   properties: {
     event_key: str(120, { minLength: 3 }),
     status: { type: 'string', enum: FLASH_STATUS },
@@ -132,6 +134,7 @@ export const FLASH_SCHEMA = {
     states: strArr(10),
     topics: { type: 'array', minItems: 1, maxItems: 4, items: { type: 'string', enum: TOPICS } },
     urgency: { type: 'string', enum: URGENCY },
+    sentiment: { type: 'string', enum: SENTIMENT },
     why_it_matters: str(300),
     caveat: { type: 'string', maxLength: 400, nullable: true },
     revision: { type: 'integer', minimum: 1 },

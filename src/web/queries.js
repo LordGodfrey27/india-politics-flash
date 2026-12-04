@@ -1,5 +1,5 @@
 // Public read queries with validated filters.
-import { TOPICS, URGENCY, VERIFICATION } from '../lib/schema.js';
+import { TOPICS, URGENCY, VERIFICATION, SENTIMENT } from '../lib/schema.js';
 
 export const SECTIONS = {
   live: {}, breaking: { urgency: ['breaking', 'developing'] }, elections: { topic: 'elections' },
@@ -28,6 +28,10 @@ export function parseFlashQuery(params) {
   q.language = get('language'); if (q.language && !LANGS.includes(q.language)) errors.push('language');
   q.verification = get('verification'); if (q.verification && !VERIFICATION.includes(q.verification)) errors.push('verification');
   q.urgency = get('urgency'); if (q.urgency && !URGENCY.includes(q.urgency)) errors.push('urgency');
+  q.sentiment = get('sentiment'); if (q.sentiment && !SENTIMENT.includes(q.sentiment)) errors.push('sentiment');
+  // keywords=a,b,c -> stories matching ANY tracked keyword
+  q.keywords = (get('keywords') || '').split(',').map((k) => k.trim().toLowerCase()).filter(Boolean);
+  if (q.keywords.length > 20 || q.keywords.some((k) => k.length > 60)) errors.push('keywords');
   q.demo = get('demo') || 'include'; if (!['include', 'exclude', 'only'].includes(q.demo)) errors.push('demo');
   q.limit = Math.min(100, Math.max(1, Number(get('limit') || 40) || 40));
   q.before = get('before'); if (q.before && !/^[0-9T:.\-Z]+\|\d+$/.test(q.before)) errors.push('before');
@@ -49,6 +53,11 @@ function where(q) {
   if (q.language) { w.push('f.language = ?'); p.push(q.language); }
   if (q.verification) { w.push('f.verification_status = ?'); p.push(q.verification); }
   if (q.urgency) { w.push('f.urgency = ?'); p.push(q.urgency); }
+  if (q.sentiment) { w.push('f.sentiment = ?'); p.push(q.sentiment); }
+  if (q.keywords?.length) {
+    w.push(`(${q.keywords.map(() => "f.search_text LIKE ? ESCAPE '\\'").join(' OR ')})`);
+    p.push(...q.keywords.map((k) => `%${likeEscape(k)}%`));
+  }
   if (q.demo === 'exclude') w.push('f.is_demo = 0');
   if (q.demo === 'only') w.push('f.is_demo = 1');
   return { w, p };
@@ -70,9 +79,9 @@ export function listFlashes(db, q) {
 }
 
 export function facets(db, q) {
-  const { w, p } = where({ ...q, topic: null, state: null, party: null, source: null, language: null, verification: null });
+  const { w, p } = where({ ...q, topic: null, state: null, party: null, source: null, language: null, verification: null, sentiment: null });
   const rows = db.all(`SELECT f.payload_json FROM flash f WHERE ${w.join(' AND ')} ORDER BY f.sort_at DESC LIMIT 5000`, ...p);
-  const c = { topics: {}, states: {}, parties: {}, sources: {}, languages: {}, verification: {} };
+  const c = { topics: {}, states: {}, parties: {}, sources: {}, languages: {}, verification: {}, sentiment: {} };
   const inc = (o, k) => { if (k) o[k] = (o[k] || 0) + 1; };
   for (const r of rows) {
     const f = JSON.parse(r.payload_json);
@@ -82,6 +91,7 @@ export function facets(db, q) {
     [f.source, ...f.related_sources].forEach((s) => inc(c.sources, s.id));
     inc(c.languages, f.original_language);
     inc(c.verification, f.verification_status);
+    inc(c.sentiment, f.sentiment || 'neutral');
   }
   return c;
 }

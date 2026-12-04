@@ -23,6 +23,13 @@ function unionCap(lists, cap = 15) {
   return [...seen.values()].slice(0, cap);
 }
 
+import { heuristicSentiment } from './classify.js';
+function majoritySentiment(sources) {
+  const c = { positive: 0, neutral: 0, negative: 0 };
+  for (const s of sources) c[s.enr.sentiment || heuristicSentiment(s.enr.headline_en || s.title)]++;
+  return c.negative > c.positive && c.negative >= c.neutral ? 'negative' : c.positive > c.negative && c.positive >= c.neutral ? 'positive'
+    : c.negative > c.positive ? 'negative' : c.positive > c.negative ? 'positive' : 'neutral';
+}
 const stable = (p) => JSON.stringify({ ...p, updated_at: undefined, revision: undefined, status: undefined });
 
 async function maybeSynthesize(db, event, sources, llm) {
@@ -108,6 +115,7 @@ export async function buildFlash(db, eventId, { llm = null, cfg = {}, reason = '
     states: unionCap(sources.map((s) => s.enr.states), 10),
     topics: topics.length ? topics : ['other_politics'],
     urgency,
+    sentiment: majoritySentiment(sources),
     why_it_matters: truncate(override.why_it_matters || synth?.why_it_matters || primary.enr.why_it_matters || 'Unknown from available reporting.', 300),
     caveat: caveats.length ? truncate([override.caveat, ...caveats].filter(Boolean).join(' '), 400) : (override.caveat || null),
     revision: 1,
@@ -136,7 +144,7 @@ export async function buildFlash(db, eventId, { llm = null, cfg = {}, reason = '
   }
 
   const cols = {
-    verification_status: payload.verification_status, urgency: payload.urgency, language: payload.original_language,
+    verification_status: payload.verification_status, urgency: payload.urgency, sentiment: payload.sentiment, language: payload.original_language,
     topics: `|${payload.topics.join('|')}|`, states: `|${payload.states.join('|')}|`, parties: `|${payload.entities.parties.join('|')}|`,
     sources: `|${[payload.source.id, ...payload.related_sources.map((r) => r.id)].join('|')}|`,
     search_text: [payload.headline_en, payload.summary_en, payload.original_headline, ...Object.values(payload.entities).flat(),
@@ -148,14 +156,14 @@ export async function buildFlash(db, eventId, { llm = null, cfg = {}, reason = '
     let flashId;
     if (existing) {
       flashId = existing.id;
-      db.run(`UPDATE flash SET status=?, current_revision=?, payload_json=?, verification_status=?, urgency=?, language=?, topics=?, states=?,
+      db.run(`UPDATE flash SET status=?, current_revision=?, payload_json=?, verification_status=?, urgency=?, sentiment=?, language=?, topics=?, states=?,
           parties=?, sources=?, search_text=?, sort_at=?, updated_at=?, seq=? WHERE id=?`,
-      status, payload.revision, JSON.stringify(payload), cols.verification_status, cols.urgency, cols.language, cols.topics, cols.states,
+      status, payload.revision, JSON.stringify(payload), cols.verification_status, cols.urgency, cols.sentiment, cols.language, cols.topics, cols.states,
       cols.parties, cols.sources, cols.search_text, cols.sort_at, payload.updated_at, seq, flashId);
     } else {
-      flashId = Number(db.run(`INSERT INTO flash(event_id, event_key, status, current_revision, payload_json, verification_status, urgency, language,
-          topics, states, parties, sources, search_text, sort_at, updated_at, seq, is_demo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      eventId, event.event_key, status, payload.revision, JSON.stringify(payload), cols.verification_status, cols.urgency, cols.language,
+      flashId = Number(db.run(`INSERT INTO flash(event_id, event_key, status, current_revision, payload_json, verification_status, urgency, sentiment, language,
+          topics, states, parties, sources, search_text, sort_at, updated_at, seq, is_demo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      eventId, event.event_key, status, payload.revision, JSON.stringify(payload), cols.verification_status, cols.urgency, cols.sentiment, cols.language,
       cols.topics, cols.states, cols.parties, cols.sources, cols.search_text, cols.sort_at, payload.updated_at, seq, event.is_demo).lastInsertRowid);
     }
     db.run('INSERT INTO flash_revision(flash_id, revision, payload_json, reason, actor, model, created_at) VALUES (?,?,?,?,?,?,?)',

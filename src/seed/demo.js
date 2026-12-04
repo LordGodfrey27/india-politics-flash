@@ -18,14 +18,14 @@ const base = (o) => ({
   politics_relevance: 0.9, entities: { people: [], parties: [], organizations: [], locations: [] }, states: ['Demo State'],
   topics: ['state_politics'], urgency: 'routine', event_at: null, claim_type: 'reported_fact',
   sensitivity: { election_result: false, unrest: false, national_security: false, communal: false, legal: false, defamation_risk: false },
-  wire_agency: null, ...o,
+  wire_agency: null, sentiment: 'neutral', ...o,
 });
 
 // Each scenario: articles that should cluster into one event.
 const SCENARIOS = [
   { name: 'corroborated cross-language', articles: [
     { feed: 'demo-alpha', minsAgo: 50, title: '[DEMO] Fictional Demo State assembly passes Model Water Sharing Bill',
-      enr: base({ headline_en: '[DEMO] Demo State assembly passes fictional Model Water Sharing Bill', summary_en: 'According to the fictional Alpha Gazette, the Demo State assembly passed the Model Water Sharing Bill after a day-long debate. This is sample text, not real news.', why_it_matters: 'Demonstrates how a corroborated legislative flash is displayed.', topics: ['state_politics', 'parliament_government'], entities: { people: [], parties: ['Demo Party A'], organizations: ['Demo State Assembly'], locations: ['Demo City'] } }) },
+      enr: base({ headline_en: '[DEMO] Demo State assembly passes fictional Model Water Sharing Bill', summary_en: 'According to the fictional Alpha Gazette, the Demo State assembly passed the Model Water Sharing Bill after a day-long debate. This is sample text, not real news.', why_it_matters: 'Demonstrates how a corroborated legislative flash is displayed.', sentiment: 'positive', topics: ['state_politics', 'parliament_government'], entities: { people: [], parties: ['Demo Party A'], organizations: ['Demo State Assembly'], locations: ['Demo City'] } }) },
     { feed: 'demo-beta', minsAgo: 35, title: '[डेमो] काल्पनिक डेमो राज्य विधानसभा ने मॉडल जल बंटवारा विधेयक पारित किया',
       enr: base({ headline_en: '[DEMO] Demo State assembly passes fictional Model Water Sharing Bill', summary_en: 'The fictional Beta Samachar also reports the bill was passed by the Demo State assembly. Sample text only.', why_it_matters: 'Shows cross-language clustering of a Hindi report.', topics: ['state_politics'], entities: { people: [], parties: ['Demo Party A'], organizations: ['Demo State Assembly'], locations: [] } }) },
   ] },
@@ -41,7 +41,7 @@ const SCENARIOS = [
   ] },
   { name: 'high-stakes single source', articles: [
     { feed: 'demo-delta', minsAgo: 20, title: '[டெமோ] கற்பனை டெமோ நகரில் போராட்டம்: பதற்றம்',
-      enr: base({ headline_en: '[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet', summary_en: 'A single fictional Tamil-language outlet reports a protest and tension in Demo Town. No other source has reported it. Sample text only.', why_it_matters: 'Example of a high-stakes claim shown prominently as unverified.', topics: ['protests'], urgency: 'developing', sensitivity: { election_result: false, unrest: true, national_security: false, communal: false, legal: false, defamation_risk: false }, entities: { people: [], parties: [], organizations: [], locations: ['Demo Town'] } }) },
+      enr: base({ headline_en: '[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet', summary_en: 'A single fictional Tamil-language outlet reports a protest and tension in Demo Town. No other source has reported it. Sample text only.', why_it_matters: 'Example of a high-stakes claim shown prominently as unverified.', sentiment: 'negative', topics: ['protests'], urgency: 'developing', sensitivity: { election_result: false, unrest: true, national_security: false, communal: false, legal: false, defamation_risk: false }, entities: { people: [], parties: [], organizations: [], locations: ['Demo Town'] } }) },
   ] },
   { name: 'breaking corroborated', articles: [
     { feed: 'demo-gamma', minsAgo: 12, title: 'BREAKING [DEMO] Fictional Union Demo Ministry announces coalition talks',

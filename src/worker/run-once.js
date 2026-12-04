@@ -71,6 +71,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const data = exportSiteData(db);
     fs.mkdirSync(path.dirname(exportPath), { recursive: true });
     fs.writeFileSync(exportPath, JSON.stringify(data));
+    // Tiny file the page checks every few seconds; it downloads data.json only when this changes.
+    fs.writeFileSync(path.join(path.dirname(exportPath), 'version.json'), JSON.stringify({
+      generated_at: data.generated_at, latest: data.flashes[0]?.updated_at || null, count: data.flashes.length,
+      ingest_ok: !!data.status.ingest?.ok, last_successful_poll_at: data.status.ingest?.last_successful_poll_at || null,
+    }));
     logger.info('site data exported', { path: exportPath, flashes: data.flashes.length });
   }
   db.raw.exec('PRAGMA wal_checkpoint(TRUNCATE)');

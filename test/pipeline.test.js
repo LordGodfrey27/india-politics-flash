@@ -122,7 +122,7 @@ test('review gate: potentially defamatory single-source allegation is held until
   const a = insertFeed(db);
   const llm = mockLlm(db, cfg, { 'scam': { headline_en: 'Opposition leader alleges minister involved in tender irregularities', claim_type: 'allegation',
     sensitivity: { election_result: false, unrest: false, national_security: false, communal: false, legal: false, defamation_risk: true } } });
-  const id = addArticle(db, a, { title: 'Leader alleges scam' });
+  const id = addArticle(db, a, { title: 'Opposition leader alleges scam by minister' });
   await processArticle(db, id, { llm, cfg });
   let f = flashOf(db, id);
   assert.equal(f.status, 'held_for_review');
@@ -247,4 +247,17 @@ test('stories that only share a party name are NOT merged (no false corroboratio
   await processArticle(db, id, { llm, cfg });
   assert.equal(db.get('SELECT COUNT(*) c FROM news_event').c, 2);
   assert.equal(flashOf(db, id).payload.verification_status, 'unverified_single_source');
+});
+
+test('sentiment: model value is carried to the flash; fallback uses the tone lexicon', async () => {
+  const db = tmpDb();
+  const a = insertFeed(db);
+  const llm = mockLlm(db, cfg, { 'violence': { headline_en: 'Violence reported after municipal poll results in Howrah', sentiment: 'negative', states: ['West Bengal'] } });
+  const id = addArticle(db, a, { title: 'Election violence in Howrah' });
+  await processArticle(db, id, { llm, cfg });
+  assert.equal(flashOf(db, id).payload.sentiment, 'negative');
+  const { heuristicSentiment } = await import('../src/pipeline/classify.js');
+  assert.equal(heuristicSentiment('Cabinet approves new metro project, CM inaugurates station'), 'positive');
+  assert.equal(heuristicSentiment('MLA arrested in bribery scam'), 'negative');
+  assert.equal(heuristicSentiment('Parliament session to begin on Monday'), 'neutral');
 });

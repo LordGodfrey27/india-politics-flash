@@ -119,12 +119,13 @@ Rules:
 - politics_relevance: 0..1. Sports, entertainment and lifestyle are < 0.2 unless there is a material political dimension.
 - sensitivity flags: mark true when the item concerns election results, unrest/violence, national security, communal matters, legal proceedings, or allegations against identifiable people (defamation_risk).
 - wire_agency: PTI/ANI/IANS/UNI/Reuters/AP/AFP if the input indicates wire copy, else null.
+- sentiment: the tone of the reported EVENT (positive = e.g. approvals, launches, agreements, wins; negative = e.g. violence, arrests, scandals, conflict, setbacks; otherwise neutral). It is never a judgement of any person, party or ideology.
 - No persuasion, no advocacy, no targeting.
 Reply with ONLY a JSON object with exactly these keys:
 politics_relevance (number), headline_en, summary_en, entities {people[], parties[], organizations[], locations[]}, states[] (Indian states/UTs),
 topics[] (1-4 of: elections, parliament_government, parties_leaders, state_politics, courts_institutions, protests, international, policy_economy, security, other_politics),
 urgency (breaking|developing|routine), event_at (string|null), why_it_matters, claim_type (statement|allegation|reported_fact|official_action|result|mixed),
-sensitivity {election_result, unrest, national_security, communal, legal, defamation_risk} (booleans), wire_agency (string|null).`;
+sensitivity {election_result, unrest, national_security, communal, legal, defamation_risk} (booleans), wire_agency (string|null), sentiment (positive|neutral|negative).`;
 
 export const SYNTH_SYSTEM = `You are a neutral wire-desk editor. You receive several news reports (headlines + short English summaries, with publisher names) that an automated system grouped as the same event.
 Write a combined flash using ONLY what the reports say. Attribute claims. Never add facts, names, numbers or confirmations.

@@ -14,7 +14,11 @@
     officially_confirmed: 'Officially confirmed — official record attached', disputed: 'Disputed — credible sources conflict',
   };
   const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
-  const FILTER_KEYS = ['q', 'from', 'to', 'state', 'party', 'topic', 'source', 'language', 'verification', 'urgency'];
+  const FILTER_KEYS = ['q', 'sentiment'];
+  const SENT_LABEL = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' };
+  const KW_STORE = 'ipf_tracked_keywords';
+  const loadKeywords = () => { try { const v = JSON.parse(localStorage.getItem(KW_STORE) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 20) : []; } catch { return []; } };
+  const saveKeywords = (list) => { try { localStorage.setItem(KW_STORE, JSON.stringify(list)); } catch { /* storage unavailable: keep in memory */ } };
 
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
@@ -58,24 +62,31 @@
     return r.json();
   }
 
-  const state = { filters: {}, filtersOpen: false, cursor: null, flashes: [], keys: new Set(), status: null, mode: 'connecting', facets: null, pendingNew: 0 };
+  const state = { view: 'all', keywords: loadKeywords(), filters: {}, cursor: null, flashes: [], keys: new Set(), status: null, mode: 'connecting', facets: null, pendingNew: 0 };
   const app = document.getElementById('app');
 
   function readUrl() {
     const p = new URLSearchParams(location.search);
     state.filters = {};
     for (const k of FILTER_KEYS) if (p.get(k)) state.filters[k] = p.get(k);
-    state.filtersOpen = Object.keys(state.filters).some((k) => k !== 'q');
+    state.view = p.get('view') === 'tracked' ? 'tracked' : 'all';
   }
   function writeUrl() {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(state.filters)) if (v) p.set(k, v);
+    if (state.view === 'tracked') p.set('view', 'tracked');
     history.replaceState(null, '', `${location.pathname}${p.toString() ? `?${p}` : ''}`);
   }
   const queryString = (extra = {}) => {
     const p = new URLSearchParams({ ...state.filters, ...extra });
+    if (state.view === 'tracked') p.set('keywords', state.keywords.join(','));
     for (const [k, v] of [...p]) if (!v) p.delete(k);
     return p.toString();
+  };
+  const matchedKeywords = (f) => {
+    if (!state.keywords.length) return [];
+    const text = [f.headline_en, f.summary_en, f.original_headline, ...f.states, ...Object.values(f.entities).flat()].join(' ').toLowerCase();
+    return state.keywords.filter((k) => text.includes(k.toLowerCase()));
   };
 
   // ── Header: wordmark, quiet live status, clock. Staleness is plain text, not a band. ──
@@ -109,7 +120,9 @@
     if (!dot || !txt) return;
     const stale = state.status?.stale;
     dot.className = `dot ${stale ? 'is-stale' : state.mode === 'stream' || state.mode === 'polling' ? 'is-live' : ''}`;
-    txt.textContent = stale ? 'Delayed' : state.mode === 'stream' ? 'Live' : state.mode === 'polling' ? 'Live' : state.mode === 'offline' ? 'Offline' : 'Connecting';
+    const last = state.status?.ingest?.last_successful_poll_at;
+    const live = state.mode === 'stream' || state.mode === 'polling';
+    txt.textContent = stale ? 'Delayed' : live ? `Live${last ? ` · updated ${ago(last)}` : ''}` : state.mode === 'offline' ? 'Offline' : 'Connecting';
   }
 
   // ── Flash ──
@@ -130,6 +143,7 @@
       ents.length ? row('Entities', ents.join(', ')) : null,
       row('Topic', f.topics.map((t) => TOPIC_LABEL[t] || t).join(', ')),
       row('Verification', VER_LONG[f.verification_status]),
+      row('Sentiment', `${SENT_LABEL[f.sentiment] || 'Neutral'} (tone of the reported event)`),
       row(sources.length > 1 ? `Sources (${sources.length})` : 'Source', h('span', { class: 'srcs' }, ...sources.map((s, i) => [i ? ', ' : '', ext(s.url, s.name)]))),
       f.caveat && !strong ? row('Note', f.caveat) : null,
       !detail ? row('', h('a', { href: `/flash/${encodeURIComponent(f.event_key)}` }, 'Full record and revision history')) : null);
@@ -141,45 +155,45 @@
           h('span', {}, f.source.name + (f.related_sources.length ? ` +${f.related_sources.length}` : '')),
           h('span', { class: `ver v-${f.verification_status}`, title: VER_LONG[f.verification_status] }, VER_LABEL[f.verification_status]),
           f.published_at ? h('span', {}, ago(f.published_at)) : h('span', {}, 'time unknown'),
-          f.is_demo ? h('span', { class: 'demo', title: 'Fictional sample data, not news' }, 'Demo') : null),
+          f.is_demo ? h('span', { class: 'demo', title: 'Fictional sample data, not news' }, 'Demo') : null,
+          ...matchedKeywords(f).slice(0, 3).map((k) => h('span', { class: 'kw-hit', title: 'Matches a tracked keyword' }, k))),
         h('h2', { id: `h-${f.event_key}` }, detail ? f.headline_en : h('a', { href: `/flash/${encodeURIComponent(f.event_key)}` }, f.headline_en)),
         h('p', { class: 'summary' }, f.summary_en),
         strong ? h('p', { class: 'caution' }, f.caveat) : null,
         detail ? more : h('details', {}, h('summary', {}, 'Details'), more)));
   }
 
-  // ── Search + filters (one quiet line) ──
+  // ── Search, tracked keywords, sentiment ──
   function controls() {
-    const fc = state.facets || { topics: {}, states: {}, parties: {}, sources: {} };
-    const opts = (obj, cur, label = (k) => k) => {
-      const list = Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k]) => [k, label(k)]);
-      return cur && !list.some(([k]) => k === cur) ? [[cur, label(cur)], ...list] : list;
-    };
-    const sel = (key, label, options) => h('label', {}, h('span', {}, label),
-      h('select', { onchange: (e) => setFilter(key, e.target.value) }, h('option', { value: '' }, 'Any'),
-        ...options.map(([v, l]) => h('option', { value: v, selected: state.filters[key] === v }, l))));
-    const n = Object.keys(state.filters).filter((k) => k !== 'q').length;
     let t;
-    const panel = h('div', { class: 'filters', hidden: !state.filtersOpen },
-      h('label', {}, h('span', {}, 'From'), h('input', { type: 'date', value: state.filters.from || '', onchange: (e) => setFilter('from', e.target.value) })),
-      h('label', {}, h('span', {}, 'To'), h('input', { type: 'date', value: state.filters.to || '', onchange: (e) => setFilter('to', e.target.value) })),
-      sel('state', 'State', opts(fc.states, state.filters.state)),
-      sel('party', 'Party', opts(fc.parties, state.filters.party)),
-      sel('topic', 'Topic', Object.entries(TOPIC_LABEL)),
-      sel('source', 'Source', opts(fc.sources, state.filters.source)),
-      sel('language', 'Language', Object.entries(LANG_LABEL)),
-      sel('verification', 'Verification', Object.entries(VER_LABEL)),
-      sel('urgency', 'Urgency', [['breaking', 'Breaking'], ['developing', 'Developing'], ['routine', 'Routine']]),
-      n ? h('button', { type: 'button', class: 'text', onclick: () => { state.filters = state.filters.q ? { q: state.filters.q } : {}; render(); } }, 'Clear filters') : null);
+    const kwInput = h('input', { type: 'text', class: 'kw-input', placeholder: state.keywords.length ? 'Add keyword' : 'Track a keyword — e.g. BJP, Bihar, Rahul Gandhi', maxlength: '60', 'aria-label': 'Add a keyword to track',
+      onkeydown: (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const v = e.target.value.trim().replace(/,/g, ' ');
+        if (v && !state.keywords.some((k) => k.toLowerCase() === v.toLowerCase()) && state.keywords.length < 20) {
+          state.keywords = [...state.keywords, v]; saveKeywords(state.keywords); state.view = 'tracked'; render(); focusKw();
+        }
+      } });
+    const seg = (key, current, options) => h('div', { class: 'seg', role: 'group' }, ...options.map(([v, l]) =>
+      h('button', { type: 'button', 'aria-pressed': String((current || '') === v), onclick: () => setFilter(key, v) }, l)));
     return h('form', { class: 'controls', role: 'search', onsubmit: (e) => e.preventDefault() },
       h('div', { class: 'searchline' },
-        h('input', { type: 'search', 'aria-label': 'Search', placeholder: 'Search', value: state.filters.q || '', maxlength: '100',
-          oninput: (e) => { clearTimeout(t); t = setTimeout(() => setFilter('q', e.target.value.trim()), 350); } }),
-        h('button', { type: 'button', class: 'text', 'aria-expanded': String(state.filtersOpen),
-          onclick: (e) => { state.filtersOpen = !state.filtersOpen; panel.hidden = !state.filtersOpen; e.currentTarget.setAttribute('aria-expanded', String(state.filtersOpen)); } },
-        n ? `Filters (${n})` : 'Filters')),
-      panel);
+        h('input', { type: 'search', 'aria-label': 'Search', placeholder: 'Search political news', value: state.filters.q || '', maxlength: '100',
+          oninput: (e) => { clearTimeout(t); t = setTimeout(() => setFilter('q', e.target.value.trim()), 350); } })),
+      h('div', { class: 'bar' },
+        h('div', { class: 'seg views', role: 'group', 'aria-label': 'View' },
+          h('button', { type: 'button', 'aria-pressed': String(state.view === 'all'), onclick: () => { state.view = 'all'; render(); } }, 'All stories'),
+          h('button', { type: 'button', 'aria-pressed': String(state.view === 'tracked'), onclick: () => { state.view = 'tracked'; render(); } },
+            `Tracked${state.keywords.length ? ` (${state.keywords.length})` : ''}`)),
+        h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Sentiment'),
+          seg('sentiment', state.filters.sentiment, [['', 'All'], ['positive', 'Positive'], ['neutral', 'Neutral'], ['negative', 'Negative']]))),
+      h('div', { class: 'keywords' },
+        ...state.keywords.map((k) => h('button', { type: 'button', class: 'kw', title: `Stop tracking “${k}”`,
+          onclick: () => { state.keywords = state.keywords.filter((x) => x !== k); saveKeywords(state.keywords); render(); } }, k, h('span', { 'aria-hidden': 'true' }, ' ×'))),
+        kwInput));
   }
+  const focusKw = () => { const el = document.querySelector('.kw-input'); if (el) el.focus(); };
   function setFilter(k, v) {
     if (v) state.filters[k] = v; else delete state.filters[k];
     writeUrl();
@@ -191,7 +205,8 @@
     const list = document.getElementById('list');
     if (!list) return;
     if (!state.flashes.length) {
-      list.replaceChildren(h('p', { class: 'empty' }, Object.keys(state.filters).length ? 'Nothing matches these filters.' : 'No flashes yet.'));
+      list.replaceChildren(h('p', { class: 'empty' }, state.view === 'tracked' && !state.keywords.length ? 'Add a keyword above to track stories about a person, party, place or issue.'
+        : state.view === 'tracked' ? 'No recent stories match your tracked keywords.' : Object.keys(state.filters).length ? 'Nothing matches.' : 'No flashes yet.'));
     } else {
       const out = [];
       let lastDay = null;
@@ -209,24 +224,21 @@
   let loadToken = 0;
   async function load(reset) {
     const token = ++loadToken;
+    if (state.view === 'tracked' && !state.keywords.length) { state.flashes = []; state.cursor = null; renderList(); return; }
     const list = document.getElementById('list');
     if (reset && list && !state.flashes.length) list.replaceChildren(h('p', { class: 'empty' }, 'Loading…'));
     try {
       const [r, fc] = await Promise.all([
         api(`/api/flashes?${queryString({ limit: 30, ...(reset ? {} : { before: state.cursor }) })}`),
-        reset ? api(`/api/facets?${queryString()}`) : Promise.resolve(state.facets),
+        Promise.resolve(null),
       ]);
       if (token !== loadToken) return;
-      const facetsChanged = JSON.stringify(fc) !== JSON.stringify(state.facets);
       state.facets = fc;
       state.flashes = reset ? r.flashes : [...state.flashes, ...r.flashes];
       state.keys = new Set(state.flashes.map((f) => `${f.event_key}:${f.revision}`));
       state.cursor = r.next_cursor;
       state.pendingNew = 0;
       const pill = document.getElementById('pill'); if (pill) pill.hidden = true;
-      if (facetsChanged && reset && document.activeElement?.type !== 'search') {
-        const c = document.querySelector('.controls'); if (c) c.replaceWith(controls());
-      }
       renderList();
     } catch (e) {
       if (list) list.replaceChildren(h('p', { class: 'empty error', role: 'alert' }, `Could not load flashes (${e.message}).`));
@@ -347,5 +359,6 @@
   else render();
   api('/api/status').then(applyStatus).catch(() => {});
   connect();
+  setInterval(renderStatus, 30_000);
   setInterval(() => { if (document.getElementById('list') && window.scrollY < 300 && !document.querySelector('details[open]')) renderList(); }, 60_000);
 })();

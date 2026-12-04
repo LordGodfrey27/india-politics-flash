@@ -1,0 +1,191 @@
+[
+  {
+    "id": "theprint-politics",
+    "name": "ThePrint — Politics",
+    "url": "https://theprint.in/category/politics/feed/",
+    "language": "en",
+    "beat": "politics"
+  },
+  {
+    "id": "thewire-politics",
+    "name": "The Wire — Politics",
+    "url": "https://thewire.in/category/politics/feed",
+    "language": "en",
+    "beat": "politics"
+  },
+  {
+    "id": "scroll-latest",
+    "name": "Scroll — Latest",
+    "url": "https://scroll.in/feed",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "et-politics",
+    "name": "The Economic Times — Politics & Nation",
+    "url": "https://economictimes.indiatimes.com/news/politics-and-nation/rssfeeds/1052732854.cms",
+    "language": "en",
+    "beat": "politics"
+  },
+  {
+    "id": "toi-india",
+    "name": "The Times of India — India",
+    "url": "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "livemint-politics",
+    "name": "Mint — Politics",
+    "url": "https://www.livemint.com/rss/politics",
+    "language": "en",
+    "beat": "politics"
+  },
+  {
+    "id": "bs-politics",
+    "name": "Business Standard — Politics",
+    "url": "https://www.business-standard.com/rss/politics-155.rss",
+    "language": "en",
+    "beat": "politics"
+  },
+  {
+    "id": "firstpost-politics",
+    "name": "Firstpost — Politics",
+    "url": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/politics.xml",
+    "language": "en",
+    "beat": "politics"
+  },
+  {
+    "id": "firstpost-india",
+    "name": "Firstpost — India",
+    "url": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/india.xml",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "nie-nation",
+    "name": "The New Indian Express — Nation",
+    "url": "https://www.newindianexpress.com/Nation/rssfeed/?id=170&getXmlFeed=true",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "deccanherald-national",
+    "name": "Deccan Herald — National",
+    "url": "https://www.deccanherald.com/rss/national.rss",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "telegraph-india",
+    "name": "The Telegraph India — India",
+    "url": "https://www.telegraphindia.com/feeds/rss.jsp?id=4",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "indiatv-politics",
+    "name": "India TV — Politics",
+    "url": "https://www.indiatvnews.com/rssnews/topstory-politics.xml",
+    "language": "en",
+    "beat": "politics"
+  },
+  {
+    "id": "zee-india",
+    "name": "Zee News — India",
+    "url": "https://zeenews.india.com/rss/india-national-news.rss",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "thequint-news",
+    "name": "The Quint — News",
+    "url": "https://www.thequint.com/stories.rss?section=news",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "frontline",
+    "name": "Frontline",
+    "url": "https://frontline.thehindu.com/feeder/default.rss",
+    "language": "en",
+    "beat": "politics"
+  },
+  {
+    "id": "theweek-india",
+    "name": "The Week — India",
+    "url": "https://www.theweek.in/news/india.rss.xml",
+    "language": "en",
+    "beat": "national_politics"
+  },
+  {
+    "id": "hindu-elections",
+    "name": "The Hindu — Elections",
+    "url": "https://www.thehindu.com/elections/feeder/default.rss",
+    "language": "en",
+    "beat": "elections"
+  },
+  {
+    "id": "pib-releases",
+    "name": "Press Information Bureau — Releases (official)",
+    "url": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3",
+    "language": "en",
+    "beat": "governance"
+  },
+  {
+    "id": "jagran-national",
+    "name": "Dainik Jagran — National",
+    "url": "https://www.jagran.com/rss/news/national.xml",
+    "language": "hi",
+    "beat": "national_politics"
+  },
+  {
+    "id": "nbt-india",
+    "name": "Navbharat Times — India",
+    "url": "https://navbharattimes.indiatimes.com/rssfeedsdefault.cms",
+    "language": "hi",
+    "beat": "national_politics"
+  },
+  {
+    "id": "abplive-india",
+    "name": "ABP Live — India",
+    "url": "https://www.abplive.com/news/india/feed",
+    "language": "hi",
+    "beat": "national_politics"
+  },
+  {
+    "id": "zee-hindi-india",
+    "name": "Zee News Hindi — India",
+    "url": "https://zeenews.india.com/hindi/india.xml",
+    "language": "hi",
+    "beat": "national_politics"
+  },
+  {
+    "id": "livehindustan-national",
+    "name": "Live Hindustan — National",
+    "url": "https://feed.livehindustan.com/rss/3127",
+    "language": "hi",
+    "beat": "national_politics"
+  },
+  {
+    "id": "tv9hindi-india",
+    "name": "TV9 Bharatvarsh — India",
+    "url": "https://www.tv9hindi.com/india/feed",
+    "language": "hi",
+    "beat": "national_politics"
+  },
+  {
+    "id": "dinamani-tn",
+    "name": "Dinamani — Tamil Nadu",
+    "url": "https://www.dinamani.com/tamil-nadu/rssfeed/?id=480&getXmlFeed=true",
+    "language": "ta",
+    "beat": "state_politics"
+  },
+  {
+    "id": "hindutamil-tn",
+    "name": "Hindu Tamil Thisai — Tamil Nadu",
+    "url": "https://www.hindutamil.in/rss/tamilnadu",
+    "language": "ta",
+    "beat": "state_politics"
+  }
+]

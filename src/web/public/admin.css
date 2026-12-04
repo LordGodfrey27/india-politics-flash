@@ -5,7 +5,7 @@
   --line: #e3e7ed; --line-2: #ccd3dc; --bg: #ffffff; --bg-2: #f7f8fa;
   --red: #c4271c; --amber: #8a5a00; --amber-bg: #fff6e0; --amber-line: #f0dca8;
   --blue: #1d4f91; --blue-bg: #edf3fb; --green: #1c6a3a; --green-bg: #ebf6ef; --purple: #5a3a8f; --purple-bg: #f3eefb;
-  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Bengali", sans-serif;
+  --sans: Calibri, Carlito, "Segoe UI", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Bengali", sans-serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }

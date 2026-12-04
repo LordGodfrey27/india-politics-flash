@@ -5,7 +5,7 @@
   "description": "Candidate publisher and news feeds; validate runtime availability and permissions before production.",
   "policy": {
     "timezone": "Asia/Kolkata",
-    "default_interval_minutes": 10,
+    "default_interval_minutes": 5,
     "minimum_poll_interval_minutes": 5,
     "request_timeout_seconds": 12,
     "max_attempts_per_poll": 3,
@@ -42,7 +42,7 @@
       "language": "en",
       "beat": "party_organization",
       "tier": "high",
-      "poll_interval_minutes": 10,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -54,7 +54,7 @@
       "language": "en",
       "beat": "elections",
       "tier": "high",
-      "poll_interval_minutes": 10,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -66,7 +66,7 @@
       "language": "en",
       "beat": "governance",
       "tier": "high",
-      "poll_interval_minutes": 10,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -90,7 +90,7 @@
       "language": "en",
       "beat": "state_politics",
       "tier": "high",
-      "poll_interval_minutes": 10,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -126,7 +126,7 @@
       "language": "en",
       "beat": "national_politics",
       "tier": "medium",
-      "poll_interval_minutes": 10,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -138,7 +138,7 @@
       "language": "en",
       "beat": "india_international",
       "tier": "high",
-      "poll_interval_minutes": 15,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -150,7 +150,7 @@
       "language": "en",
       "beat": "international_coverage",
       "tier": "high",
-      "poll_interval_minutes": 20,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -162,7 +162,7 @@
       "language": "en",
       "beat": "politics",
       "tier": "medium",
-      "poll_interval_minutes": 15,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -174,7 +174,7 @@
       "language": "en",
       "beat": "foreign_policy",
       "tier": "medium",
-      "poll_interval_minutes": 15,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -186,7 +186,7 @@
       "language": "hi",
       "beat": "national_politics",
       "tier": "high",
-      "poll_interval_minutes": 10,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -210,7 +210,7 @@
       "language": "hi",
       "beat": "national_politics",
       "tier": "medium",
-      "poll_interval_minutes": 10,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -222,7 +222,7 @@
       "language": "hi",
       "beat": "national_politics",
       "tier": "medium",
-      "poll_interval_minutes": 10,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -234,7 +234,7 @@
       "language": "ta",
       "beat": "state_politics",
       "tier": "high",
-      "poll_interval_minutes": 10,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -246,7 +246,7 @@
       "language": "ta",
       "beat": "state_politics",
       "tier": "medium",
-      "poll_interval_minutes": 10,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"
@@ -258,7 +258,7 @@
       "language": "bn",
       "beat": "state_politics",
       "tier": "high",
-      "poll_interval_minutes": 10,
+      "poll_interval_minutes": 5,
       "enabled": true,
       "source_type": "publisher_rss",
       "verification_state": "candidate_verify_on_deploy"

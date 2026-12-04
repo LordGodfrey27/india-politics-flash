@@ -7,8 +7,8 @@ import { buildFlash } from './flash.js';
 import { logger } from '../lib/logger.js';
 import { languageName } from './classify.js';
 
-export const LLM_RELEVANCE_THRESHOLD = 0.5;
-export const FALLBACK_RELEVANCE_THRESHOLD = 0.25;
+export const LLM_RELEVANCE_THRESHOLD = 0.6;
+export const FALLBACK_RELEVANCE_THRESHOLD = 0.3;
 
 export async function enrichArticle(article, feed, llm) {
   if (llm?.available) {

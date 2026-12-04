@@ -1,5 +1,5 @@
 # India Politics Flash — free hosting on GitHub.
-# Every ~10 minutes GitHub Actions runs one pass of the real worker (all catalog feeds, robots.txt, ETag/Last-Modified,
+# Every ~5 minutes GitHub Actions runs one pass of the real worker (all catalog feeds, robots.txt, ETag/Last-Modified,
 # dedupe, clustering, evidence-based verification, optional LLM), then publishes the site to GitHub Pages.
 # The worker database is kept in the (non-public) Actions cache, never committed, so publisher teasers are not republished.
 # One-time setup: Settings -> Pages -> Source: "GitHub Actions".  Optional: Settings -> Secrets -> Actions -> LLM_API_KEY.
@@ -7,7 +7,7 @@ name: Update site
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # GitHub may delay scheduled runs under load
+    - cron: "*/5 * * * *"    # GitHub's shortest schedule; runs may be delayed under load
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -52,7 +52,7 @@ jobs:
           LLM_OUTPUT_USD_PER_MTOK: ${{ vars.LLM_OUTPUT_USD_PER_MTOK || '5' }}
           LLM_DAILY_BUDGET_USD: ${{ vars.LLM_DAILY_BUDGET_USD || '3' }}
           LLM_MONTHLY_BUDGET_USD: ${{ vars.LLM_MONTHLY_BUDGET_USD || '60' }}
-          STALE_AFTER_MINUTES: "45"
+          STALE_AFTER_MINUTES: "30"
           SENSITIVE_REVIEW_MODE: flag
           FEED_USER_AGENT: IndiaPoliticsFlashBot/1.0 (+https://github.com/${{ github.repository }})
         run: |

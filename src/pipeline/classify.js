@@ -21,10 +21,12 @@ const POLITICAL = {
 };
 const NON_POLITICAL = {
   en: ['cricket', 'ipl', 'odi', 't20', 'football', 'bollywood', 'box office', 'trailer', 'web series', 'recipe', 'horoscope', 'fashion',
-    'celebrity', 'actor', 'actress', 'film', 'movie', 'smartphone', 'review:', 'gadget', 'lifestyle', 'wedding', 'skincare', 'zodiac'],
-  hi: ['क्रिकेट', 'फिल्म', 'राशिफल', 'बॉलीवुड', 'अभिनेत्री', 'अभिनेता', 'रेसिपी', 'मैच'],
-  ta: ['கிரிக்கெட்', 'சினிமா', 'திரைப்பட', 'நடிகை', 'நடிகர்', 'ராசி'],
-  bn: ['ক্রিকেট', 'সিনেমা', 'অভিনেত্রী', 'অভিনেতা', 'রাশিফল'],
+    'celebrity', 'actor', 'actress', 'film', 'movie', 'smartphone', 'review:', 'gadget', 'lifestyle', 'wedding', 'skincare', 'zodiac',
+    'bride', 'cricketer', 'tennis', 'hockey', 'olympic', 'ott', 'netflix', 'song', 'singer', 'box-office', 'horoscope', 'astrology', 'stock market', 'sensex', 'nifty', 'weather', 'recipe'],
+  hi: ['क्रिकेट', 'फिल्म', 'राशिफल', 'बॉलीवुड', 'अभिनेत्री', 'अभिनेता', 'रेसिपी', 'मैच', 'दुल्हन', 'दूल्हे', 'शादी', 'विवाह', 'फेरों', 'क्रिकेटर',
+    'मनोरंजन', 'भविष्यफल', 'सिनेमा', 'गाना', 'सेंसेक्स', 'मौसम'],
+  ta: ['கிரிக்கெட்', 'சினிமா', 'திரைப்பட', 'நடிகை', 'நடிகர்', 'ராசி', 'திருமண', 'பாடல்'],
+  bn: ['ক্রিকেট', 'সিনেমা', 'অভিনেত্রী', 'অভিনেতা', 'রাশিফল', 'বিয়ে', 'গান'],
 };
 
 export const PARTIES = [
@@ -80,15 +82,23 @@ const has = (text, kw) => {
 function hits(text, list) { return list.filter((k) => has(text, k)); }
 
 export function heuristicRelevance({ title, description, language, beat }) {
-  const t = ` ${String(title || '').toLowerCase()} ${String(description || '').toLowerCase()} `;
-  const langs = ['en', language].filter((v, i, a) => a.indexOf(v) === i);
-  const pol = langs.flatMap((l) => hits(t, POLITICAL[l] || []));
-  const non = langs.flatMap((l) => hits(t, NON_POLITICAL[l] || []));
-  let score = Math.min(1, pol.length * 0.25);
-  if (['politics', 'party_organization', 'elections', 'governance'].includes(beat)) score = Math.min(1, score + 0.2);
-  if (non.length && pol.length === 0) score = 0;
-  else if (non.length) score = Math.max(0, score - 0.2);
-  return { score: Math.round(score * 100) / 100, political: pol, nonPolitical: non };
+  const langs = ['en', language].filter((v, i, a) => v && a.indexOf(v) === i);
+  const T = ` ${String(title || '').toLowerCase()} `;
+  const D = ` ${String(description || '').toLowerCase()} `;
+  const titlePol = [...new Set(langs.flatMap((l) => hits(T, POLITICAL[l] || [])))];
+  const allPol = [...new Set([...titlePol, ...langs.flatMap((l) => hits(D, POLITICAL[l] || []))])];
+  const titleNon = langs.flatMap((l) => hits(T, NON_POLITICAL[l] || []));
+  const non = [...new Set([...titleNon, ...langs.flatMap((l) => hits(D, NON_POLITICAL[l] || []))])];
+  // Politics must show in the headline itself (or be dense in the teaser); entertainment/sports headlines need
+  // a strong political signal to pass.
+  let score = 0;
+  if (titlePol.length || allPol.length >= 3) {
+    score = Math.min(1, titlePol.length * 0.3 + (allPol.length - titlePol.length) * 0.1);
+    if (['politics', 'party_organization', 'elections', 'governance'].includes(beat)) score = Math.min(1, score + 0.15);
+  }
+  if (titleNon.length && titlePol.length < 2) score = 0;
+  else if (non.length) score = Math.max(0, score - 0.15);
+  return { score: Math.round(score * 100) / 100, political: allPol, titlePolitical: titlePol, nonPolitical: non };
 }
 
 export function detectWireAgency({ title, description, author }) {
@@ -128,6 +138,28 @@ export function heuristicSensitivity(text) {
   };
 }
 
+const SENT_NEG = ['killed', 'kill', 'death', 'dead', 'violence', 'violent', 'clash', 'clashes', 'attack', 'attacked', 'arrest', 'arrested', 'scam',
+  'corruption', 'bribe', 'accused', 'alleges', 'allegation', 'slams', 'slammed', 'attacks', 'criticises', 'criticizes', 'row', 'crisis', 'defeat',
+  'loses', 'lost', 'resigns', 'resignation', 'controversy', 'riot', 'blast', 'fails', 'failure', 'boycott', 'walkout', 'suspended', 'suspends',
+  'protest', 'protests', 'unrest', 'tension', 'threat', 'threatens', 'condemns', 'probe', 'raid', 'raids', 'chargesheet', 'jailed', 'stampede',
+  'हिंसा', 'मौत', 'हमला', 'गिरफ्तार', 'घोटाला', 'भ्रष्टाचार', 'आरोप', 'विरोध', 'हंगामा', 'बवाल', 'निशाना', 'संकट', 'प्रदर्शन', 'इस्तीफा', 'छापा',
+  'வன்முறை', 'கைது', 'ஊழல்', 'குற்றச்சாட்டு', 'போராட்டம்', 'மரணம்', 'হিংসা', 'গ্রেফতার', 'দুর্নীতি', 'অভিযোগ', 'বিক্ষোভ', 'মৃত্যু'];
+const SENT_POS = ['wins', 'win', 'won', 'launches', 'launched', 'inaugurates', 'inaugurated', 'approves', 'approved', 'passes', 'passed', 'boost',
+  'welcomes', 'agreement', 'deal', 'growth', 'relief', 'record', 'celebrates', 'honoured', 'praises', 'peace', 'success', 'successful', 'unveils',
+  'sworn', 'elected', 'restores', 'acquitted', 'bail granted', 'reform', 'expands', 'support', 'unanimously',
+  'जीत', 'उद्घाटन', 'मंजूरी', 'शुभारंभ', 'स्वागत', 'सफलता', 'राहत', 'विकास', 'शपथ', 'सम्मान',
+  'வெற்றி', 'தொடக்கம்', 'ஒப்புதல்', 'வரவேற்பு', 'জয়', 'উদ্বোধন', 'অনুমোদন', 'স্বাগত'];
+
+/** Tone of the reported event (not a judgement of any person or party). */
+export function heuristicSentiment(text) {
+  const t = ` ${String(text || '').toLowerCase()} `;
+  const neg = SENT_NEG.filter((k) => has(t, k)).length;
+  const pos = SENT_POS.filter((k) => has(t, k)).length;
+  if (neg > pos) return 'negative';
+  if (pos > neg) return 'positive';
+  return 'neutral';
+}
+
 export function heuristicUrgency(title) {
   return /\b(breaking|just in|live updates?)\b|ब्रेकिंग|बड़ी खबर|பிரேக்கிங்|ব্রেকিং/i.test(String(title)) ? 'breaking' : 'routine';
 }
@@ -155,6 +187,7 @@ export function fallbackEnrichment(article, feedName) {
     claim_type: 'mixed',
     sensitivity: heuristicSensitivity(text),
     wire_agency: detectWireAgency(article),
+    sentiment: heuristicSentiment(article.title),
     translation_pending: !isEn,
   };
 }

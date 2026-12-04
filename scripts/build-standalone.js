@@ -91,6 +91,12 @@ const local = `
       if (skip !== 'f' && p.get('language') && f.original_language !== p.get('language')) return false;
       if (skip !== 'f' && p.get('verification') && f.verification_status !== p.get('verification')) return false;
       if (p.get('urgency') && f.urgency !== p.get('urgency')) return false;
+      if (skip !== 'f' && p.get('sentiment') && (f.sentiment || 'neutral') !== p.get('sentiment')) return false;
+      const kws = (p.get('keywords') || '').split(',').map((k) => k.trim().toLowerCase()).filter(Boolean);
+      if (kws.length) {
+        const text = [f.headline_en, f.summary_en, f.original_headline, f.source.name, ...f.states, ...Object.values(f.entities).flat()].join(' ').toLowerCase();
+        if (!kws.some((k) => text.includes(k))) return false;
+      }
       return true;
     };
     if (u.pathname === '/api/facets') {
@@ -123,12 +129,28 @@ const local = `
   }
   function startStaticPolling() {
     setMode('polling');
-    const tick = async (force) => {
-      try { await ensureData(force); applyStatus(staticStatus()); scheduleRefresh(); if (state.mode === 'offline') setMode('polling'); } catch { setMode('offline'); }
+    let lastVersion = null;
+    const tick = async () => {
+      try {
+        const r = await fetch(CONFIG.VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) throw new Error('version HTTP ' + r.status);
+        const v = await r.json();
+        const key = v.generated_at + '|' + v.latest + '|' + v.count;
+        if (key !== lastVersion) {
+          const first = lastVersion === null;
+          lastVersion = key;
+          await ensureData(!first || !DATA.loaded);
+          if (!first) scheduleRefresh();
+        }
+        DATA.generated_at = v.generated_at;
+        if (DATA.status && DATA.status.ingest) Object.assign(DATA.status.ingest, { ok: v.ingest_ok, last_successful_poll_at: v.last_successful_poll_at });
+        applyStatus(staticStatus());
+        if (state.mode === 'offline') setMode('polling');
+      } catch { setMode('offline'); }
     };
-    tick(false);
-    setInterval(() => tick(true), 60_000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(true); });
+    tick();
+    setInterval(tick, CONFIG.CHECK_EVERY_SECONDS * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   }
   async function api(path) {
     if (CONFIG.API_BASE) return apiRemote(path);
@@ -148,6 +170,8 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>India Politics Flash</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
 <!--
   India Politics Flash — standalone page (editable).
   • Edit the design in <style> below, the behaviour in the <script>, and the settings in CONFIG.
@@ -166,7 +190,9 @@ ${css}
 const CONFIG = {
   API_BASE: '',             // live server mode: e.g. 'https://flash.example.in' (realtime stream)
   DATA_URL: ${staticDir ? "'data.json'" : "''"},             // static mode: JSON published by the scheduled worker (e.g. GitHub Pages)
-  STALE_AFTER_MINUTES: 45,  // static mode: show "Stale data" if the data file is older than this
+  VERSION_URL: 'version.json', // static mode: small file checked every CHECK_EVERY_SECONDS; data.json is fetched only on change
+  CHECK_EVERY_SECONDS: 15,
+  STALE_AFTER_MINUTES: 30,  // static mode: show "Stale data" if the data is older than this
 };
 // Embedded data: all ${sources.length} catalog sources + a fictional DEMO snapshot used only in preview mode.
 const DATA = {

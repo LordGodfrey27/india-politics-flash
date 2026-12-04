@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>India Politics Flash</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
 <!--
   India Politics Flash — standalone page (editable).
   • Edit the design in <style> below, the behaviour in the <script>, and the settings in CONFIG.
@@ -18,13 +20,13 @@
 :root {
   --ink: #111418; --ink-2: #3a3f47; --muted: #737a84; --faint: #a3a9b1;
   --line: #ececec; --line-2: #dcdcdc; --red: #c8281e;
-  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Bengali", sans-serif;
+  --sans: Calibri, Carlito, "Segoe UI", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Bengali", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; background: #fff; }
-body { font-family: var(--sans); color: var(--ink); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+body { font-family: var(--sans); color: var(--ink); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -111,6 +113,24 @@ summary:hover { color: var(--ink); }
   .facts .row { grid-template-columns: 1fr; gap: 0; padding: 5px 0; }
 }
 
+/* Keyword tracking + sentiment */
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 14px 0 0; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 999px; padding: 2px; }
+.seg button { font: inherit; font-size: 13.5px; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.sentiment { display: inline-flex; align-items: center; gap: 10px; }
+.sentiment .lbl { font-size: 13px; color: var(--muted); }
+.keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 4px; }
+.kw { font: inherit; font-size: 13.5px; color: var(--ink); background: #f4f4f4; border: 0; border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.kw:hover { background: #e9e9e9; }
+.kw span { color: var(--muted); }
+.kw-input { flex: 1; min-width: 180px; font: inherit; font-size: 14px; border: 0; border-bottom: 1px dashed var(--line-2); padding: 4px 2px; outline: none; background: transparent; color: var(--ink); }
+.kw-input:focus { border-bottom-color: var(--ink); }
+.kw-input::placeholder { color: var(--faint); }
+.kw-hit { color: var(--ink); background: #f4f4f4; border-radius: 3px; padding: 0 5px; }
+@media (max-width: 640px) { .bar { flex-direction: column; align-items: flex-start; } .seg button { padding: 3px 10px; } }
+
 </style>
 </head>
 <body class="public">
@@ -120,13 +140,15 @@ summary:hover { color: var(--ink); }
 const CONFIG = {
   API_BASE: '',             // live server mode: e.g. 'https://flash.example.in' (realtime stream)
   DATA_URL: '',             // static mode: JSON published by the scheduled worker (e.g. GitHub Pages)
-  STALE_AFTER_MINUTES: 45,  // static mode: show "Stale data" if the data file is older than this
+  VERSION_URL: 'version.json', // static mode: small file checked every CHECK_EVERY_SECONDS; data.json is fetched only on change
+  CHECK_EVERY_SECONDS: 15,
+  STALE_AFTER_MINUTES: 30,  // static mode: show "Stale data" if the data is older than this
 };
 // Embedded data: all 21 catalog sources + a fictional DEMO snapshot used only in preview mode.
 const DATA = {
   sources: [{"id":"ie-politics","name":"The Indian Express — Politics","url":"https://indianexpress.com/section/politics/feed/","language":"en","beat":"politics","tier":"high","ownership_group":"indianexpress.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ie-political-pulse","name":"The Indian Express — Political Pulse","url":"https://indianexpress.com/section/political-pulse/feed/","language":"en","beat":"party_organization","tier":"high","ownership_group":"indianexpress.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ie-elections","name":"The Indian Express — Elections","url":"https://indianexpress.com/elections/feed/","language":"en","beat":"elections","tier":"high","ownership_group":"indianexpress.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ie-governance","name":"The Indian Express — Governance","url":"https://indianexpress.com/section/governance/feed/","language":"en","beat":"governance","tier":"high","ownership_group":"indianexpress.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"hindu-national","name":"The Hindu — National","url":"https://www.thehindu.com/news/national/feeder/default.rss","language":"en","beat":"national_politics","tier":"high","ownership_group":"thehindu.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"hindu-tamilnadu","name":"The Hindu — Tamil Nadu","url":"https://www.thehindu.com/news/national/tamil-nadu/feeder/default.rss","language":"en","beat":"state_politics","tier":"high","ownership_group":"thehindu.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ht-india","name":"Hindustan Times — India","url":"https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml","language":"en","beat":"national_politics","tier":"high","ownership_group":"hindustantimes.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"indiatoday-india","name":"India Today — India","url":"https://www.indiatoday.in/rss/1206578","language":"en","beat":"national_politics","tier":"medium","ownership_group":"india-today-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"news18-india","name":"News18 — India","url":"https://www.news18.com/commonfeeds/v1/eng/rss/india.xml","language":"en","beat":"national_politics","tier":"medium","ownership_group":"news18.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bbc-india","name":"BBC News — India","url":"https://feeds.bbci.co.uk/news/world/asia/india/rss.xml","language":"en","beat":"india_international","tier":"high","ownership_group":"bbc","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"guardian-india","name":"The Guardian — India","url":"https://www.theguardian.com/world/india/rss","language":"en","beat":"international_coverage","tier":"high","ownership_group":"theguardian.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"inn-politics","name":"India News Network — Politics","url":"https://www.indianewsnetwork.com/rss.en.politics.xml","language":"en","beat":"politics","tier":"medium","ownership_group":"indianewsnetwork.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"inn-diplomacy","name":"India News Network — Diplomacy","url":"https://www.indianewsnetwork.com/rss.en.diplomacy.xml","language":"en","beat":"foreign_policy","tier":"medium","ownership_group":"indianewsnetwork.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bbc-hindi","name":"BBC Hindi","url":"https://feeds.bbci.co.uk/hindi/rss.xml","language":"hi","beat":"national_politics","tier":"high","ownership_group":"bbc","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"aajtak-hindi","name":"Aaj Tak — Top Stories","url":"https://www.aajtak.in/rssfeeds?id=home","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"india-today-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"amarujala-hindi","name":"Amar Ujala — Breaking News","url":"https://www.amarujala.com/rss/breaking-news.xml","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"amarujala.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bhaskar-national","name":"Dainik Bhaskar — National","url":"https://www.bhaskar.com/rss-v1--category-1061.xml","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"bhaskar.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bbc-tamil","name":"BBC Tamil","url":"https://feeds.bbci.co.uk/tamil/rss.xml","language":"ta","beat":"state_politics","tier":"high","ownership_group":"bbc","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"oneindia-tamil","name":"Oneindia Tamil — News","url":"https://tamil.oneindia.com/rss/feeds/tamil-news-fb.xml","language":"ta","beat":"state_politics","tier":"medium","ownership_group":"oneindia.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bbc-bangla","name":"BBC Bangla","url":"https://feeds.bbci.co.uk/bengali/rss.xml","language":"bn","beat":"state_politics","tier":"high","ownership_group":"bbc","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ndtv-feedburner","name":"NDTV — Top Stories (third-party FeedBurner)","url":"https://feeds.feedburner.com/ndtvnews-top-stories","language":"en","beat":"national_politics","tier":"fallback","ownership_group":"ndtv.com","enabled":false,"fallback":true,"health":"pending","last_success_at":null}],
-  flashes: [{"event_key":"20261204-demo-fictional-coalition-talks-announced-between-c89eff","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Fictional coalition talks announced between Demo Party A and Demo Party C","summary_en":"Leaders of the fictional Demo Party A and Demo Party C said they had begun coalition talks, according to the Gamma Times. Sample text only.","original_headline":"BREAKING [DEMO] Fictional Union Demo Ministry announces coalition talks","original_language":"en","published_at":"2026-12-04T09:23:28.752Z","event_at":null,"updated_at":"2026-12-04T09:35:28.770Z","source":{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/155e695441"},"verification_status":"corroborated","related_sources":[{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/448175b64a","headline":"[DEMO] Demo Party A, Demo Party C open coalition talks","published_at":"2026-12-04T09:27:28.752Z","independent_group":"alpha.example.org"}],"entities":{"people":[],"parties":["Demo Party A","Demo Party C"],"organizations":[],"locations":["Demo Capital"]},"states":[],"topics":["parties_leaders","parliament_government"],"urgency":"breaking","why_it_matters":"Example of a breaking flash corroborated by independent outlets.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261204-demo-protest-fictional-demo-town-tension-d03649","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet","summary_en":"A single fictional Tamil-language outlet reports a protest and tension in Demo Town. No other source has reported it. Sample text only.","original_headline":"[டெமோ] கற்பனை டெமோ நகரில் போராட்டம்: பதற்றம்","original_language":"ta","published_at":"2026-12-04T09:15:28.752Z","event_at":null,"updated_at":"2026-12-04T09:35:28.769Z","source":{"id":"demo-delta","name":"DEMO Delta Seithigal (fictional)","tier":"medium","url":"https://delta.example.org/demo/eafdd04993"},"verification_status":"unverified_single_source","related_sources":[],"entities":{"people":[],"parties":[],"organizations":[],"locations":["Demo Town"]},"states":["Demo State"],"topics":["protests"],"urgency":"developing","why_it_matters":"Example of a high-stakes claim shown prominently as unverified.","caveat":"UNVERIFIED high-stakes report (unrest) from a single source.","revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261204-demo-demo-state-assembly-passes-fictional-82b481","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Demo State assembly passes fictional Model Water Sharing Bill","summary_en":"According to the fictional Alpha Gazette, the Demo State assembly passed the Model Water Sharing Bill after a day-long debate. This is sample text, not real news.","original_headline":"[DEMO] Fictional Demo State assembly passes Model Water Sharing Bill","original_language":"en","published_at":"2026-12-04T08:45:28.752Z","event_at":null,"updated_at":"2026-12-04T09:35:28.756Z","source":{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/c6dc958c69"},"verification_status":"corroborated","related_sources":[{"id":"demo-beta","name":"DEMO Beta Samachar (fictional)","tier":"medium","url":"https://beta.example.org/demo/31b381d9f0","headline":"[डेमो] काल्पनिक डेमो राज्य विधानसभा ने मॉडल जल बंटवारा विधेयक पारित किया","published_at":"2026-12-04T09:00:28.752Z","independent_group":"beta.example.org"}],"entities":{"people":[],"parties":["Demo Party A"],"organizations":["Demo State Assembly"],"locations":["Demo City"]},"states":["Demo State"],"topics":["state_politics","parliament_government"],"urgency":"routine","why_it_matters":"Demonstrates how a corroborated legislative flash is displayed.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261204-demo-demo-party-names-state-unit-ea1de2","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Demo Party B names new state unit chief, says party statement","summary_en":"Demo Party B announced a new chief for its Demo State unit, according to a party statement reported by the fictional Gamma Times. Sample text only.","original_headline":"[DEMO] Fictional Demo Party B names new state unit chief","original_language":"en","published_at":"2026-12-04T08:00:28.752Z","event_at":null,"updated_at":"2026-12-04T09:35:28.758Z","source":{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/10a32f7fba"},"verification_status":"unverified_single_source","related_sources":[],"entities":{"people":["Demo Person One"],"parties":["Demo Party B"],"organizations":[],"locations":[]},"states":["Demo State"],"topics":["parties_leaders"],"urgency":"routine","why_it_matters":"Example of a single-source, unverified organisational update.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261204-demo-election-body-schedules-fictional-bypoll-5ffbe6","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","summary_en":"A fictional election body scheduled a bypoll for Demo Constituency, according to a wire report carried by two demo outlets. Sample text only.","original_headline":"[DEMO] Election body schedules fictional bypoll in Demo Constituency (PTI)","original_language":"en","published_at":"2026-12-04T07:25:28.752Z","event_at":null,"updated_at":"2026-12-04T09:35:28.768Z","source":{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/59f4b97aff"},"verification_status":"unverified_single_source","related_sources":[{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/a533633244","headline":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","published_at":"2026-12-04T07:30:28.752Z","independent_group":"wire:PTI"}],"entities":{"people":[],"parties":[],"organizations":["Demo Election Body"],"locations":["Demo Constituency"]},"states":["Demo State"],"topics":["elections"],"urgency":"routine","why_it_matters":"Shows that two outlets carrying the same wire copy count as one source.","caveat":"Multiple outlets carry the same PTI wire report; this is not independent corroboration.","revision":1,"is_demo":true,"ai_generated":true}],
-  revisions: {"20261204-demo-fictional-coalition-talks-announced-between-c89eff":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T09:35:28.770Z","headline_en":"[DEMO] Fictional coalition talks announced between Demo Party A and Demo Party C","verification_status":"corroborated","status":"published"}],"20261204-demo-protest-fictional-demo-town-tension-d03649":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T09:35:28.769Z","headline_en":"[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet","verification_status":"unverified_single_source","status":"published"}],"20261204-demo-demo-state-assembly-passes-fictional-82b481":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T09:35:28.756Z","headline_en":"[DEMO] Demo State assembly passes fictional Model Water Sharing Bill","verification_status":"corroborated","status":"published"}],"20261204-demo-demo-party-names-state-unit-ea1de2":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T09:35:28.758Z","headline_en":"[DEMO] Demo Party B names new state unit chief, says party statement","verification_status":"unverified_single_source","status":"published"}],"20261204-demo-election-body-schedules-fictional-bypoll-5ffbe6":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T09:35:28.768Z","headline_en":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","verification_status":"unverified_single_source","status":"published"}]},
+  flashes: [{"event_key":"20261204-demo-fictional-coalition-talks-announced-between-cdc7e1","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Fictional coalition talks announced between Demo Party A and Demo Party C","summary_en":"Leaders of the fictional Demo Party A and Demo Party C said they had begun coalition talks, according to the Gamma Times. Sample text only.","original_headline":"BREAKING [DEMO] Fictional Union Demo Ministry announces coalition talks","original_language":"en","published_at":"2026-12-04T13:41:30.108Z","event_at":null,"updated_at":"2026-12-04T13:53:30.126Z","source":{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/155e695441"},"verification_status":"corroborated","related_sources":[{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/448175b64a","headline":"[DEMO] Demo Party A, Demo Party C open coalition talks","published_at":"2026-12-04T13:45:30.108Z","independent_group":"alpha.example.org"}],"entities":{"people":[],"parties":["Demo Party A","Demo Party C"],"organizations":[],"locations":["Demo Capital"]},"states":[],"topics":["parties_leaders","parliament_government"],"urgency":"breaking","sentiment":"neutral","why_it_matters":"Example of a breaking flash corroborated by independent outlets.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261204-demo-protest-fictional-demo-town-tension-549843","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet","summary_en":"A single fictional Tamil-language outlet reports a protest and tension in Demo Town. No other source has reported it. Sample text only.","original_headline":"[டெமோ] கற்பனை டெமோ நகரில் போராட்டம்: பதற்றம்","original_language":"ta","published_at":"2026-12-04T13:33:30.108Z","event_at":null,"updated_at":"2026-12-04T13:53:30.125Z","source":{"id":"demo-delta","name":"DEMO Delta Seithigal (fictional)","tier":"medium","url":"https://delta.example.org/demo/eafdd04993"},"verification_status":"unverified_single_source","related_sources":[],"entities":{"people":[],"parties":[],"organizations":[],"locations":["Demo Town"]},"states":["Demo State"],"topics":["protests"],"urgency":"developing","sentiment":"negative","why_it_matters":"Example of a high-stakes claim shown prominently as unverified.","caveat":"UNVERIFIED high-stakes report (unrest) from a single source.","revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261204-demo-demo-state-assembly-passes-fictional-280924","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Demo State assembly passes fictional Model Water Sharing Bill","summary_en":"According to the fictional Alpha Gazette, the Demo State assembly passed the Model Water Sharing Bill after a day-long debate. This is sample text, not real news.","original_headline":"[DEMO] Fictional Demo State assembly passes Model Water Sharing Bill","original_language":"en","published_at":"2026-12-04T13:03:30.108Z","event_at":null,"updated_at":"2026-12-04T13:53:30.113Z","source":{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/c6dc958c69"},"verification_status":"corroborated","related_sources":[{"id":"demo-beta","name":"DEMO Beta Samachar (fictional)","tier":"medium","url":"https://beta.example.org/demo/31b381d9f0","headline":"[डेमो] काल्पनिक डेमो राज्य विधानसभा ने मॉडल जल बंटवारा विधेयक पारित किया","published_at":"2026-12-04T13:18:30.108Z","independent_group":"beta.example.org"}],"entities":{"people":[],"parties":["Demo Party A"],"organizations":["Demo State Assembly"],"locations":["Demo City"]},"states":["Demo State"],"topics":["state_politics","parliament_government"],"urgency":"routine","sentiment":"positive","why_it_matters":"Demonstrates how a corroborated legislative flash is displayed.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261204-demo-demo-party-names-state-unit-9a7f2f","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Demo Party B names new state unit chief, says party statement","summary_en":"Demo Party B announced a new chief for its Demo State unit, according to a party statement reported by the fictional Gamma Times. Sample text only.","original_headline":"[DEMO] Fictional Demo Party B names new state unit chief","original_language":"en","published_at":"2026-12-04T12:18:30.108Z","event_at":null,"updated_at":"2026-12-04T13:53:30.117Z","source":{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/10a32f7fba"},"verification_status":"unverified_single_source","related_sources":[],"entities":{"people":["Demo Person One"],"parties":["Demo Party B"],"organizations":[],"locations":[]},"states":["Demo State"],"topics":["parties_leaders"],"urgency":"routine","sentiment":"neutral","why_it_matters":"Example of a single-source, unverified organisational update.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261204-demo-election-body-schedules-fictional-bypoll-662f7e","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","summary_en":"A fictional election body scheduled a bypoll for Demo Constituency, according to a wire report carried by two demo outlets. Sample text only.","original_headline":"[DEMO] Election body schedules fictional bypoll in Demo Constituency (PTI)","original_language":"en","published_at":"2026-12-04T11:43:30.108Z","event_at":null,"updated_at":"2026-12-04T13:53:30.124Z","source":{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/59f4b97aff"},"verification_status":"unverified_single_source","related_sources":[{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/a533633244","headline":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","published_at":"2026-12-04T11:48:30.108Z","independent_group":"wire:PTI"}],"entities":{"people":[],"parties":[],"organizations":["Demo Election Body"],"locations":["Demo Constituency"]},"states":["Demo State"],"topics":["elections"],"urgency":"routine","sentiment":"neutral","why_it_matters":"Shows that two outlets carrying the same wire copy count as one source.","caveat":"Multiple outlets carry the same PTI wire report; this is not independent corroboration.","revision":1,"is_demo":true,"ai_generated":true}],
+  revisions: {"20261204-demo-fictional-coalition-talks-announced-between-cdc7e1":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T13:53:30.126Z","headline_en":"[DEMO] Fictional coalition talks announced between Demo Party A and Demo Party C","verification_status":"corroborated","status":"published"}],"20261204-demo-protest-fictional-demo-town-tension-549843":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T13:53:30.125Z","headline_en":"[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet","verification_status":"unverified_single_source","status":"published"}],"20261204-demo-demo-state-assembly-passes-fictional-280924":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T13:53:30.113Z","headline_en":"[DEMO] Demo State assembly passes fictional Model Water Sharing Bill","verification_status":"corroborated","status":"published"}],"20261204-demo-demo-party-names-state-unit-9a7f2f":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T13:53:30.117Z","headline_en":"[DEMO] Demo Party B names new state unit chief, says party statement","verification_status":"unverified_single_source","status":"published"}],"20261204-demo-election-body-schedules-fictional-bypoll-662f7e":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T13:53:30.124Z","headline_en":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","verification_status":"unverified_single_source","status":"published"}]},
 };
 // ───────────────────────────────────────────────────────────────────────
 // India Politics Flash — public client (minimal single-column live page).
@@ -145,7 +167,11 @@ const DATA = {
     officially_confirmed: 'Officially confirmed — official record attached', disputed: 'Disputed — credible sources conflict',
   };
   const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
-  const FILTER_KEYS = ['q', 'from', 'to', 'state', 'party', 'topic', 'source', 'language', 'verification', 'urgency'];
+  const FILTER_KEYS = ['q', 'sentiment'];
+  const SENT_LABEL = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' };
+  const KW_STORE = 'ipf_tracked_keywords';
+  const loadKeywords = () => { try { const v = JSON.parse(localStorage.getItem(KW_STORE) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 20) : []; } catch { return []; } };
+  const saveKeywords = (list) => { try { localStorage.setItem(KW_STORE, JSON.stringify(list)); } catch { /* storage unavailable: keep in memory */ } };
 
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
@@ -219,6 +245,12 @@ const DATA = {
       if (skip !== 'f' && p.get('language') && f.original_language !== p.get('language')) return false;
       if (skip !== 'f' && p.get('verification') && f.verification_status !== p.get('verification')) return false;
       if (p.get('urgency') && f.urgency !== p.get('urgency')) return false;
+      if (skip !== 'f' && p.get('sentiment') && (f.sentiment || 'neutral') !== p.get('sentiment')) return false;
+      const kws = (p.get('keywords') || '').split(',').map((k) => k.trim().toLowerCase()).filter(Boolean);
+      if (kws.length) {
+        const text = [f.headline_en, f.summary_en, f.original_headline, f.source.name, ...f.states, ...Object.values(f.entities).flat()].join(' ').toLowerCase();
+        if (!kws.some((k) => text.includes(k))) return false;
+      }
       return true;
     };
     if (u.pathname === '/api/facets') {
@@ -251,12 +283,28 @@ const DATA = {
   }
   function startStaticPolling() {
     setMode('polling');
-    const tick = async (force) => {
-      try { await ensureData(force); applyStatus(staticStatus()); scheduleRefresh(); if (state.mode === 'offline') setMode('polling'); } catch { setMode('offline'); }
+    let lastVersion = null;
+    const tick = async () => {
+      try {
+        const r = await fetch(CONFIG.VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) throw new Error('version HTTP ' + r.status);
+        const v = await r.json();
+        const key = v.generated_at + '|' + v.latest + '|' + v.count;
+        if (key !== lastVersion) {
+          const first = lastVersion === null;
+          lastVersion = key;
+          await ensureData(!first || !DATA.loaded);
+          if (!first) scheduleRefresh();
+        }
+        DATA.generated_at = v.generated_at;
+        if (DATA.status && DATA.status.ingest) Object.assign(DATA.status.ingest, { ok: v.ingest_ok, last_successful_poll_at: v.last_successful_poll_at });
+        applyStatus(staticStatus());
+        if (state.mode === 'offline') setMode('polling');
+      } catch { setMode('offline'); }
     };
-    tick(false);
-    setInterval(() => tick(true), 60_000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(true); });
+    tick();
+    setInterval(tick, CONFIG.CHECK_EVERY_SECONDS * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   }
   async function api(path) {
     if (CONFIG.API_BASE) return apiRemote(path);
@@ -264,24 +312,31 @@ const DATA = {
     return localApi(path);
   }
 
-  const state = { filters: {}, filtersOpen: false, cursor: null, flashes: [], keys: new Set(), status: null, mode: 'connecting', facets: null, pendingNew: 0 };
+  const state = { view: 'all', keywords: loadKeywords(), filters: {}, cursor: null, flashes: [], keys: new Set(), status: null, mode: 'connecting', facets: null, pendingNew: 0 };
   const app = document.getElementById('app');
 
   function readUrl() {
     const p = new URLSearchParams(location.search);
     state.filters = {};
     for (const k of FILTER_KEYS) if (p.get(k)) state.filters[k] = p.get(k);
-    state.filtersOpen = Object.keys(state.filters).some((k) => k !== 'q');
+    state.view = p.get('view') === 'tracked' ? 'tracked' : 'all';
   }
   function writeUrl() {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(state.filters)) if (v) p.set(k, v);
+    if (state.view === 'tracked') p.set('view', 'tracked');
     history.replaceState(null, '', `${location.pathname}${p.toString() ? `?${p}` : ''}${location.hash}`);
   }
   const queryString = (extra = {}) => {
     const p = new URLSearchParams({ ...state.filters, ...extra });
+    if (state.view === 'tracked') p.set('keywords', state.keywords.join(','));
     for (const [k, v] of [...p]) if (!v) p.delete(k);
     return p.toString();
+  };
+  const matchedKeywords = (f) => {
+    if (!state.keywords.length) return [];
+    const text = [f.headline_en, f.summary_en, f.original_headline, ...f.states, ...Object.values(f.entities).flat()].join(' ').toLowerCase();
+    return state.keywords.filter((k) => text.includes(k.toLowerCase()));
   };
 
   // ── Header: wordmark, quiet live status, clock. Staleness is plain text, not a band. ──
@@ -315,7 +370,9 @@ const DATA = {
     if (!dot || !txt) return;
     const stale = state.status?.stale;
     dot.className = `dot ${stale ? 'is-stale' : state.mode === 'stream' || state.mode === 'polling' ? 'is-live' : ''}`;
-    txt.textContent = stale ? 'Delayed' : state.mode === 'stream' ? 'Live' : state.mode === 'polling' ? 'Live' : state.mode === 'offline' ? 'Offline' : state.mode === 'preview' ? 'Preview · sample data' : 'Connecting';
+    const last = state.status?.ingest?.last_successful_poll_at;
+    const live = state.mode === 'stream' || state.mode === 'polling';
+    txt.textContent = stale ? 'Delayed' : live ? `Live${last ? ` · updated ${ago(last)}` : ''}` : state.mode === 'offline' ? 'Offline' : state.mode === 'preview' ? 'Preview · sample data' : 'Connecting';
   }
 
   // ── Flash ──
@@ -336,6 +393,7 @@ const DATA = {
       ents.length ? row('Entities', ents.join(', ')) : null,
       row('Topic', f.topics.map((t) => TOPIC_LABEL[t] || t).join(', ')),
       row('Verification', VER_LONG[f.verification_status]),
+      row('Sentiment', `${SENT_LABEL[f.sentiment] || 'Neutral'} (tone of the reported event)`),
       row(sources.length > 1 ? `Sources (${sources.length})` : 'Source', h('span', { class: 'srcs' }, ...sources.map((s, i) => [i ? ', ' : '', ext(s.url, s.name)]))),
       f.caveat && !strong ? row('Note', f.caveat) : null,
       !detail ? row('', h('a', { href: `#/flash/${encodeURIComponent(f.event_key)}` }, 'Full record and revision history')) : null);
@@ -347,45 +405,45 @@ const DATA = {
           h('span', {}, f.source.name + (f.related_sources.length ? ` +${f.related_sources.length}` : '')),
           h('span', { class: `ver v-${f.verification_status}`, title: VER_LONG[f.verification_status] }, VER_LABEL[f.verification_status]),
           f.published_at ? h('span', {}, ago(f.published_at)) : h('span', {}, 'time unknown'),
-          f.is_demo ? h('span', { class: 'demo', title: 'Fictional sample data, not news' }, 'Demo') : null),
+          f.is_demo ? h('span', { class: 'demo', title: 'Fictional sample data, not news' }, 'Demo') : null,
+          ...matchedKeywords(f).slice(0, 3).map((k) => h('span', { class: 'kw-hit', title: 'Matches a tracked keyword' }, k))),
         h('h2', { id: `h-${f.event_key}` }, detail ? f.headline_en : h('a', { href: `#/flash/${encodeURIComponent(f.event_key)}` }, f.headline_en)),
         h('p', { class: 'summary' }, f.summary_en),
         strong ? h('p', { class: 'caution' }, f.caveat) : null,
         detail ? more : h('details', {}, h('summary', {}, 'Details'), more)));
   }
 
-  // ── Search + filters (one quiet line) ──
+  // ── Search, tracked keywords, sentiment ──
   function controls() {
-    const fc = state.facets || { topics: {}, states: {}, parties: {}, sources: {} };
-    const opts = (obj, cur, label = (k) => k) => {
-      const list = Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k]) => [k, label(k)]);
-      return cur && !list.some(([k]) => k === cur) ? [[cur, label(cur)], ...list] : list;
-    };
-    const sel = (key, label, options) => h('label', {}, h('span', {}, label),
-      h('select', { onchange: (e) => setFilter(key, e.target.value) }, h('option', { value: '' }, 'Any'),
-        ...options.map(([v, l]) => h('option', { value: v, selected: state.filters[key] === v }, l))));
-    const n = Object.keys(state.filters).filter((k) => k !== 'q').length;
     let t;
-    const panel = h('div', { class: 'filters', hidden: !state.filtersOpen },
-      h('label', {}, h('span', {}, 'From'), h('input', { type: 'date', value: state.filters.from || '', onchange: (e) => setFilter('from', e.target.value) })),
-      h('label', {}, h('span', {}, 'To'), h('input', { type: 'date', value: state.filters.to || '', onchange: (e) => setFilter('to', e.target.value) })),
-      sel('state', 'State', opts(fc.states, state.filters.state)),
-      sel('party', 'Party', opts(fc.parties, state.filters.party)),
-      sel('topic', 'Topic', Object.entries(TOPIC_LABEL)),
-      sel('source', 'Source', opts(fc.sources, state.filters.source)),
-      sel('language', 'Language', Object.entries(LANG_LABEL)),
-      sel('verification', 'Verification', Object.entries(VER_LABEL)),
-      sel('urgency', 'Urgency', [['breaking', 'Breaking'], ['developing', 'Developing'], ['routine', 'Routine']]),
-      n ? h('button', { type: 'button', class: 'text', onclick: () => { state.filters = state.filters.q ? { q: state.filters.q } : {}; render(); } }, 'Clear filters') : null);
+    const kwInput = h('input', { type: 'text', class: 'kw-input', placeholder: state.keywords.length ? 'Add keyword' : 'Track a keyword — e.g. BJP, Bihar, Rahul Gandhi', maxlength: '60', 'aria-label': 'Add a keyword to track',
+      onkeydown: (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const v = e.target.value.trim().replace(/,/g, ' ');
+        if (v && !state.keywords.some((k) => k.toLowerCase() === v.toLowerCase()) && state.keywords.length < 20) {
+          state.keywords = [...state.keywords, v]; saveKeywords(state.keywords); state.view = 'tracked'; render(); focusKw();
+        }
+      } });
+    const seg = (key, current, options) => h('div', { class: 'seg', role: 'group' }, ...options.map(([v, l]) =>
+      h('button', { type: 'button', 'aria-pressed': String((current || '') === v), onclick: () => setFilter(key, v) }, l)));
     return h('form', { class: 'controls', role: 'search', onsubmit: (e) => e.preventDefault() },
       h('div', { class: 'searchline' },
-        h('input', { type: 'search', 'aria-label': 'Search', placeholder: 'Search', value: state.filters.q || '', maxlength: '100',
-          oninput: (e) => { clearTimeout(t); t = setTimeout(() => setFilter('q', e.target.value.trim()), 350); } }),
-        h('button', { type: 'button', class: 'text', 'aria-expanded': String(state.filtersOpen),
-          onclick: (e) => { state.filtersOpen = !state.filtersOpen; panel.hidden = !state.filtersOpen; e.currentTarget.setAttribute('aria-expanded', String(state.filtersOpen)); } },
-        n ? `Filters (${n})` : 'Filters')),
-      panel);
+        h('input', { type: 'search', 'aria-label': 'Search', placeholder: 'Search political news', value: state.filters.q || '', maxlength: '100',
+          oninput: (e) => { clearTimeout(t); t = setTimeout(() => setFilter('q', e.target.value.trim()), 350); } })),
+      h('div', { class: 'bar' },
+        h('div', { class: 'seg views', role: 'group', 'aria-label': 'View' },
+          h('button', { type: 'button', 'aria-pressed': String(state.view === 'all'), onclick: () => { state.view = 'all'; render(); } }, 'All stories'),
+          h('button', { type: 'button', 'aria-pressed': String(state.view === 'tracked'), onclick: () => { state.view = 'tracked'; render(); } },
+            `Tracked${state.keywords.length ? ` (${state.keywords.length})` : ''}`)),
+        h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Sentiment'),
+          seg('sentiment', state.filters.sentiment, [['', 'All'], ['positive', 'Positive'], ['neutral', 'Neutral'], ['negative', 'Negative']]))),
+      h('div', { class: 'keywords' },
+        ...state.keywords.map((k) => h('button', { type: 'button', class: 'kw', title: `Stop tracking “${k}”`,
+          onclick: () => { state.keywords = state.keywords.filter((x) => x !== k); saveKeywords(state.keywords); render(); } }, k, h('span', { 'aria-hidden': 'true' }, ' ×'))),
+        kwInput));
   }
+  const focusKw = () => { const el = document.querySelector('.kw-input'); if (el) el.focus(); };
   function setFilter(k, v) {
     if (v) state.filters[k] = v; else delete state.filters[k];
     writeUrl();
@@ -397,7 +455,8 @@ const DATA = {
     const list = document.getElementById('list');
     if (!list) return;
     if (!state.flashes.length) {
-      list.replaceChildren(h('p', { class: 'empty' }, Object.keys(state.filters).length ? 'Nothing matches these filters.' : 'No flashes yet.'));
+      list.replaceChildren(h('p', { class: 'empty' }, state.view === 'tracked' && !state.keywords.length ? 'Add a keyword above to track stories about a person, party, place or issue.'
+        : state.view === 'tracked' ? 'No recent stories match your tracked keywords.' : Object.keys(state.filters).length ? 'Nothing matches.' : 'No flashes yet.'));
     } else {
       const out = [];
       let lastDay = null;
@@ -415,24 +474,21 @@ const DATA = {
   let loadToken = 0;
   async function load(reset) {
     const token = ++loadToken;
+    if (state.view === 'tracked' && !state.keywords.length) { state.flashes = []; state.cursor = null; renderList(); return; }
     const list = document.getElementById('list');
     if (reset && list && !state.flashes.length) list.replaceChildren(h('p', { class: 'empty' }, 'Loading…'));
     try {
       const [r, fc] = await Promise.all([
         api(`/api/flashes?${queryString({ limit: 30, ...(reset ? {} : { before: state.cursor }) })}`),
-        reset ? api(`/api/facets?${queryString()}`) : Promise.resolve(state.facets),
+        Promise.resolve(null),
       ]);
       if (token !== loadToken) return;
-      const facetsChanged = JSON.stringify(fc) !== JSON.stringify(state.facets);
       state.facets = fc;
       state.flashes = reset ? r.flashes : [...state.flashes, ...r.flashes];
       state.keys = new Set(state.flashes.map((f) => `${f.event_key}:${f.revision}`));
       state.cursor = r.next_cursor;
       state.pendingNew = 0;
       const pill = document.getElementById('pill'); if (pill) pill.hidden = true;
-      if (facetsChanged && reset && document.activeElement?.type !== 'search') {
-        const c = document.querySelector('.controls'); if (c) c.replaceWith(controls());
-      }
       renderList();
     } catch (e) {
       if (list) list.replaceChildren(h('p', { class: 'empty error', role: 'alert' }, `Could not load flashes (${e.message}).`));
@@ -561,6 +617,7 @@ const DATA = {
   route();
   api('/api/status').then(applyStatus).catch(() => {});
   connect();
+  setInterval(renderStatus, 30_000);
   setInterval(() => { if (document.getElementById('list') && window.scrollY < 300 && !document.querySelector('details[open]')) renderList(); }, 60_000);
 })();
 

@@ -83,7 +83,7 @@ export function mockLlm(db, cfg, table, { invalidFirst = false, fail = false } =
       politics_relevance: 0.9, summary_en: 'A short attributed summary of the report.', entities: { people: [], parties: [], organizations: [], locations: [] },
       states: [], topics: ['state_politics'], urgency: 'routine', event_at: null, why_it_matters: 'It affects state politics.', claim_type: 'reported_fact',
       sensitivity: { election_result: false, unrest: false, national_security: false, communal: false, legal: false, defamation_risk: false },
-      wire_agency: null, ...e }) + '\n```', inputTokens: 400, outputTokens: 150 };
+      wire_agency: null, sentiment: 'neutral', ...e }) + '\n```', inputTokens: 400, outputTokens: 150 };
   };
   const llm = createLlm(db, { ...cfg, llmApiKey: 'test' }, transport);
   llm.callCount = () => calls;

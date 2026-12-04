@@ -25,7 +25,7 @@ const DUMMY_HASH = hashPassword('timing-equalizer-not-a-real-password');
 const MIME = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.html': 'text/html; charset=utf-8' };
 
 const SECURITY_HEADERS = {
-  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
+  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; img-src 'self' data:; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
   'x-frame-options': 'DENY',
@@ -50,7 +50,7 @@ function rateLimiter(perMinute) {
 
 function page(title, bodyClass, scripts, inner = '') {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title><link rel="stylesheet" href="/static/${bodyClass === 'admin' ? 'admin' : 'styles'}.css"><link rel="icon" href="/static/favicon.svg" type="image/svg+xml"></head>
+<title>${title}</title><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap"><link rel="stylesheet" href="/static/${bodyClass === 'admin' ? 'admin' : 'styles'}.css"><link rel="icon" href="/static/favicon.svg" type="image/svg+xml"></head>
 <body class="${bodyClass}">${inner}<noscript><p class="noscript">This site needs JavaScript for live updates. The JSON API is at <a href="/api/flashes">/api/flashes</a>.</p></noscript>
 ${scripts.map((s) => `<script src="/static/${s}" defer></script>`).join('')}</body></html>`;
 }
