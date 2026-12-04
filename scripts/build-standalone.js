@@ -170,11 +170,11 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>India Politics Flash</title>
+<title>Raisina Wire</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
 <!--
-  India Politics Flash — standalone page (editable).
+  Raisina Wire — standalone page (editable).
   • Edit the design in <style> below, the behaviour in the <script>, and the settings in CONFIG.
   • CONFIG.API_BASE = ''                      -> preview with embedded fictional DEMO data (opens from disk).
   • CONFIG.API_BASE = 'https://your-domain'   -> live data + realtime updates from your deployed server.

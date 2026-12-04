@@ -1,4 +1,6 @@
-# India Politics Flash
+# Raisina Wire
+
+_Public name of the India Politics Flash project._
 
 A 24/7 India-focused political news flash service. An always-on worker ingests the 20 RSS feeds in `config/india-news-rss.json`, filters for political relevance, translates and summarizes items (Hindi, Tamil, Bengali → English), clusters reports of the same event across publishers and languages, and assigns **evidence-based** verification badges. It publishes neutral English flashes to a newsroom-style site with live updates.
 

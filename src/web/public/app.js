@@ -1,4 +1,4 @@
-// India Politics Flash — public client (minimal single-column live page).
+// Raisina Wire — public client (minimal single-column live page).
 // All feed-derived text is inserted with textContent; no innerHTML.
 (() => {
   'use strict';
@@ -88,7 +88,7 @@
     const tick = () => { clock.textContent = new Intl.DateTimeFormat('en-IN', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()) + ' IST'; };
     tick(); setInterval(tick, 15_000);
     return h('header', { class: 'top' },
-      h('a', { class: 'brand', href: '/' }, 'India Politics Flash'),
+      h('a', { class: 'brand', href: '/' }, 'Raisina Wire'),
       h('span', { class: 'status', id: 'status' }, h('span', { class: 'dot', id: 'dot', 'aria-hidden': 'true' }), h('span', { id: 'status-text' }, 'Connecting')),
       clock);
   }
@@ -331,7 +331,7 @@
         return;
       }
       const f = d.flash;
-      document.title = `${f.headline_en} — India Politics Flash`;
+      document.title = `${f.headline_en} — Raisina Wire`;
       box.replaceChildren(back, flashItem(f, { detail: true }),
         h('h3', { class: 'day' }, 'Reports'),
         h('ul', { class: 'reports' }, ...[{ ...f.source, headline: f.original_headline, published_at: f.published_at, independent_group: 'primary' }, ...f.related_sources].map((s) =>
