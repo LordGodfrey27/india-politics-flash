@@ -38,7 +38,7 @@ export function describeKey(key) {
   const k = String(key || '');
   const t = k.trim();
   if (!t) return 'empty';
-  const kind = t.startsWith('sk-ant-api') ? 'anthropic-api-key' : t.startsWith('sk-ant-') ? 'anthropic-non-api-key' : t.startsWith('AIza') ? 'google-gemini-key' : t.startsWith('gsk_') ? 'groq-key' : t.startsWith('sk-') ? 'openai-style-key' : 'unrecognised';
+  const kind = t.startsWith('sk-ant-api') ? 'anthropic-api-key' : t.startsWith('sk-ant-') ? 'anthropic-non-api-key' : t.startsWith('AIza') ? 'google-gemini-key' : t.startsWith('gsk_') ? 'groq-key' : t.startsWith('xai-') ? 'xai-grok-key' : t.startsWith('sk-') ? 'openai-style-key' : 'unrecognised';
   return `${kind} len=${t.length}${k !== t ? ' (had surrounding spaces)' : ''}${/["'\s]/.test(t) ? ' (contains quotes/spaces)' : ''}`;
 }
 
@@ -145,6 +145,45 @@ export function groqTransport(cfg, fetchImpl = fetch) {
   return t;
 }
 
+/** Pick the cheapest general text Grok model listed for this xAI key. */
+export function pickXaiModel(models) {
+  const ok = models.filter((m) => /^grok-/.test(m.id || '') && !/imagine|image|vision|voice|stt|tts|code|build|multi-agent|audio/.test(m.id));
+  const price = (m) => (typeof m.prompt_text_token_price === 'number' ? m.prompt_text_token_price : Infinity);
+  const pref = (id) => (/non-reasoning/.test(id) ? 0 : /fast|mini/.test(id) ? 1 : 2);
+  ok.sort((a, b) => price(a) - price(b) || pref(a.id) - pref(b.id) || a.id.length - b.id.length);
+  return ok[0]?.id || null;
+}
+
+/** xAI Grok (OpenAI-compatible, paid per token; spend counts toward the LLM budget caps). */
+export function xaiTransport(cfg, fetchImpl = fetch) {
+  const key = String(cfg.xaiApiKey).trim();
+  let model = cfg.xaiModel || null;
+  const resolveModel = async () => {
+    if (model) return model;
+    const res = await timed(cfg, (signal) => fetchImpl('https://api.x.ai/v1/models', { headers: { authorization: `Bearer ${key}` }, signal }));
+    if (!res.ok) throw new LlmUnavailable(`xAI models HTTP ${res.status}${await errDetail(res)}`);
+    model = pickXaiModel((await res.json()).data || []);
+    if (!model) throw new LlmUnavailable('xAI: no usable Grok text model for this key');
+    return model;
+  };
+  const t = async ({ system, user, maxTokens }) => {
+    const m = await resolveModel();
+    return timed(cfg, async (signal) => {
+      const res = await fetchImpl('https://api.x.ai/v1/chat/completions', {
+        method: 'POST', signal, headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model: m, temperature: 0, max_tokens: Math.max(1024, maxTokens * 2),
+          response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+      });
+      if (!res.ok) throw new LlmUnavailable(`xAI HTTP ${res.status}${await errDetail(res)}`);
+      const j = await res.json();
+      return { text: j.choices?.[0]?.message?.content || '', inputTokens: j.usage?.prompt_tokens || 0, outputTokens: j.usage?.completion_tokens || 0,
+        model: j.model || m, provider: 'xai', free: false };
+    });
+  };
+  t.label = () => `xai:${model || 'auto'}`;
+  return t;
+}
+
 /** Try each configured provider in order; move to the next when one is unavailable (bad key, quota, outage). */
 export function chainTransport(list) {
   const errors = [];
@@ -167,6 +206,7 @@ export function configuredTransport(cfg) {
   const list = [];
   if (cfg.geminiApiKey) list.push(geminiTransport(cfg));
   if (cfg.groqApiKey) list.push(groqTransport(cfg));
+  if (cfg.xaiApiKey) list.push(xaiTransport(cfg));
   if (cfg.llmApiKey) { const a = anthropicTransport(cfg); a.label = () => `anthropic:${cfg.llmModel}`; list.push(a); }
   return list.length ? chainTransport(list) : null;
 }

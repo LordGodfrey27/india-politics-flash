@@ -48,3 +48,23 @@ test('describeKey never reveals the key', () => {
   assert.match(d, /^google-gemini-key len=\d+$/);
   assert.equal(describeKey(''), 'empty');
 });
+
+import { pickXaiModel, xaiTransport } from '../src/pipeline/llm.js';
+test('xAI picker chooses the cheapest general Grok text model', () => {
+  const models = [
+    { id: 'grok-4.7', prompt_text_token_price: 20000 },
+    { id: 'grok-4-1-fast-non-reasoning', prompt_text_token_price: 2000 },
+    { id: 'grok-4-1-fast-reasoning', prompt_text_token_price: 2000 },
+    { id: 'grok-code-fast-1', prompt_text_token_price: 1000 },
+    { id: 'grok-imagine-image' },
+  ];
+  assert.equal(pickXaiModel(models), 'grok-4-1-fast-non-reasoning');
+});
+test('xAI transport is billed (not free) and uses a bearer header', async () => {
+  const calls = [];
+  const fake = async (url, opts) => { calls.push({ url, opts });
+    return new Response(JSON.stringify({ model: 'grok-x', choices: [{ message: { content: '{}' } }], usage: { prompt_tokens: 5, completion_tokens: 2 } })); };
+  const r = await xaiTransport({ xaiApiKey: 'xai-TEST', xaiModel: 'grok-x', llmTimeoutMs: 1000 }, fake)({ system: 's', user: 'u', maxTokens: 10 });
+  assert.equal(r.free, false);
+  assert.equal(calls[0].opts.headers.authorization, 'Bearer xai-TEST');
+});

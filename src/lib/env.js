@@ -50,6 +50,8 @@ export function getConfig() {
     geminiModel: str('GEMINI_MODEL', ''),
     groqApiKey: str('GROQ_API_KEY', ''),
     groqModel: str('GROQ_MODEL', 'openai/gpt-oss-120b'),
+    xaiApiKey: str('XAI_API_KEY', ''),
+    xaiModel: str('XAI_MODEL', ''),
     llmTimeoutMs: num('LLM_TIMEOUT_MS', 30000),
     llmInputUsdPerMTok: num('LLM_INPUT_USD_PER_MTOK', 1),
     llmOutputUsdPerMTok: num('LLM_OUTPUT_USD_PER_MTOK', 5),
