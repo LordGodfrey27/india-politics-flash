@@ -45,3 +45,12 @@ test('document finder and mapper are tolerant of envelope shape', () => {
   assert.equal(findDocuments({ a: { b: [{ document_external_id: '1' }] } }).length, 1);
   assert.equal(mapDocument({ document_external_id: '123456789', document_authors: [{ handle: '@iyc' }] }, accounts).handle, 'IYC');
 });
+
+test('Meltwater v3 "author" object shape is understood', () => {
+  const m = mapDocument({ external_id: '1860000000000000009', published_date: '2026-12-04T10:00:00Z', url: 'https://x.com/i/web/status/1860000000000000009',
+    author: { handle: 'AamAadmiParty', external_id: '77' } }, accounts);
+  assert.equal(m.handle, 'AamAadmiParty');
+  assert.equal(m.author_external_id, '77');
+  assert.equal(m.url, 'https://x.com/AamAadmiParty/status/1860000000000000009');
+  assert.equal(mapDocument({ external_id: '1860000000000000010', author: { handle: 'BJP4India' } }, accounts).skip, 'other_author');
+});

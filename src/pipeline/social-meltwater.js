@@ -27,8 +27,11 @@ const pick = (o, keys) => { for (const k of keys) if (o && o[k] !== undefined &&
 export function mapDocument(d, accounts) {
   const id = String(pick(d, ['document_external_id', 'external_id']) || '');
   if (!/^\d{5,25}$/.test(id)) return null; // X post IDs are numeric
-  const author = (d.document_authors || d.authors || [])[0] || {};
-  let handle = pick(author, ['author_handle', 'handle', 'screen_name', 'username', 'author_screen_name']);
+  // Meltwater v3 uses "author" (object); older exports use "document_authors" (array).
+  const author = (d.author && typeof d.author === 'object' && !Array.isArray(d.author) ? d.author
+    : (Array.isArray(d.author) ? d.author[0] : null)) || (d.document_authors || d.authors || [])[0] || {};
+  let handle = pick(author, ['author_handle', 'handle', 'screen_name', 'username', 'author_screen_name', 'user_name']);
+  if (!handle && typeof d.author === 'string') handle = d.author;
   const url = pick(d, ['document_url', 'url']);
   if (!handle && typeof url === 'string') { const m = url.match(/(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\//); if (m) handle = m[1]; }
   handle = handle ? String(handle).replace(/^@/, '') : null;
@@ -38,7 +41,7 @@ export function mapDocument(d, accounts) {
   return {
     external_id: id,
     handle: handle ? accounts.find((a) => a.handle.toLowerCase() === handle.toLowerCase()).handle : null,
-    author_external_id: author.author_external_id ? String(author.author_external_id) : null,
+    author_external_id: pick(author, ['author_external_id', 'external_id', 'id']) ? String(pick(author, ['author_external_id', 'external_id', 'id'])) : null,
     posted_at: posted && !Number.isNaN(Date.parse(posted)) ? new Date(posted).toISOString() : null,
     url: handle ? `https://x.com/${handle}/status/${id}` : `https://x.com/i/status/${id}`,
   };
@@ -71,7 +74,8 @@ export async function pollMeltwaterSocial(db, { apiKey, searchId, accounts, fetc
       'x', m.external_id, m.handle, m.author_external_id, m.posted_at, m.url, iso);
     stored += r.changes;
   }
-  const keys = docs[0] ? Object.keys(docs[0]).slice(0, 25) : Object.keys(json || {}).slice(0, 10);
+  const a0 = docs[0] && docs[0].author && typeof docs[0].author === 'object' ? Object.keys(docs[0].author).slice(0, 15).map((k) => `author.${k}`) : [];
+  const keys = docs[0] ? [...Object.keys(docs[0]).slice(0, 25), ...a0] : Object.keys(json || {}).slice(0, 10);
   logger.info('meltwater social polled', { found: docs.length, stored, otherAuthors });
   return { status: 'ok', found: docs.length, stored, otherAuthors, keys };
 }
