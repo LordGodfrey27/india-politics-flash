@@ -141,6 +141,17 @@ export async function pollMeltwaterSocial(db, { apiKey, searchId, accounts, fetc
   return { status: 'ok', found: docs.length, stored, otherAuthors, unknownAuthor, distinctAuthors, resolvedNow, oembedDiag, trustScope, authorSamples, keys };
 }
 
+/** Label stored posts with their account using configured numeric X ids (fixes posts stored before mapping). */
+export function backfillHandles(db, accounts) {
+  let n = 0;
+  for (const a of accounts) {
+    if (!a.x_user_id) continue;
+    n += db.run(`UPDATE social_post SET handle = ?, url = 'https://x.com/' || ? || '/status/' || external_id
+        WHERE author_external_id = ? AND (handle IS NULL OR handle != ?)`, a.handle, a.handle, String(a.x_user_id), a.handle).changes;
+  }
+  return n;
+}
+
 export function exportSocial(db, accounts, days = 7) {
   const posts = db.all('SELECT platform, external_id, handle, posted_at, url FROM social_post WHERE IFNULL(posted_at, fetched_at) >= ? ORDER BY IFNULL(posted_at, fetched_at) DESC LIMIT 150',
     new Date(Date.now() - days * 86400_000).toISOString());

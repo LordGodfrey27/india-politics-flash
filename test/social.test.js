@@ -110,3 +110,15 @@ test('unresolved authors are trusted only while the search returns no more autho
   assert.equal(r.stored, 1);
   assert.equal(exportSocial(db, accounts).posts[0].handle, 'INCIndia');
 });
+
+test('configured X user ids relabel previously stored posts so account filters work', async () => {
+  const { backfillHandles } = await import('../src/pipeline/social-meltwater.js');
+  const db = tmpDb();
+  db.run("INSERT INTO social_post(platform, external_id, handle, author_external_id, posted_at, url, fetched_at) VALUES ('x','1860000000000000099',NULL,'16293020',?, 'https://x.com/i/status/1860000000000000099', ?)", new Date().toISOString(), new Date().toISOString());
+  const mapped = [{ ...accounts[1], x_user_id: '16293020' }, accounts[0], accounts[2]];
+  assert.equal(backfillHandles(db, mapped), 1);
+  const p = exportSocial(db, mapped).posts[0];
+  assert.equal(p.handle, 'IYC');
+  assert.equal(p.url, 'https://x.com/IYC/status/1860000000000000099');
+  assert.equal(backfillHandles(db, mapped), 0);
+});

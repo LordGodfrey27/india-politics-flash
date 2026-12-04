@@ -1,5 +1,5 @@
 [
-  { "platform": "x", "handle": "INCIndia", "name": "Indian National Congress", "party": "INC" },
-  { "platform": "x", "handle": "IYC", "name": "Indian Youth Congress", "party": "INC (youth wing)" },
-  { "platform": "x", "handle": "AamAadmiParty", "name": "Aam Aadmi Party", "party": "AAP" }
+  { "platform": "x", "handle": "INCIndia", "x_user_id": "1153045459", "name": "Indian National Congress", "party": "INC" },
+  { "platform": "x", "handle": "IYC", "x_user_id": "16293020", "name": "Indian Youth Congress", "party": "INC (youth wing)" },
+  { "platform": "x", "handle": "AamAadmiParty", "x_user_id": "711694309", "name": "Aam Aadmi Party", "party": "AAP" }
 ]

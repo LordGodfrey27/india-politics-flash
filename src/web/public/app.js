@@ -16,9 +16,6 @@
   const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
   const FILTER_KEYS = ['q', 'sentiment'];
   const SENT_LABEL = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' };
-  const KW_STORE = 'ipf_tracked_keywords';
-  const loadKeywords = () => { try { const v = JSON.parse(localStorage.getItem(KW_STORE) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 20) : []; } catch { return []; } };
-  const saveKeywords = (list) => { try { localStorage.setItem(KW_STORE, JSON.stringify(list)); } catch { /* storage unavailable: keep in memory */ } };
 
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
@@ -62,14 +59,14 @@
     return r.json();
   }
 
-  const state = { view: 'all', keywords: loadKeywords(), filters: {}, cursor: null, flashes: [], keys: new Set(), status: null, mode: 'connecting', facets: null, pendingNew: 0 };
+  const state = { view: 'all', filters: {}, cursor: null, flashes: [], keys: new Set(), status: null, mode: 'connecting', facets: null, pendingNew: 0 };
   const app = document.getElementById('app');
 
   function readUrl() {
     const p = new URLSearchParams(location.search);
     state.filters = {};
     for (const k of FILTER_KEYS) if (p.get(k)) state.filters[k] = p.get(k);
-    state.view = ['tracked', 'social'].includes(p.get('view')) ? p.get('view') : 'all';
+    state.view = p.get('view') === 'social' ? 'social' : 'all';
     state.socialHandle = p.get('account') || '';
   }
   function writeUrl() {
@@ -81,14 +78,8 @@
   }
   const queryString = (extra = {}) => {
     const p = new URLSearchParams({ ...state.filters, ...extra });
-    if (state.view === 'tracked') p.set('keywords', state.keywords.join(','));
     for (const [k, v] of [...p]) if (!v) p.delete(k);
     return p.toString();
-  };
-  const matchedKeywords = (f) => {
-    if (!state.keywords.length) return [];
-    const text = [f.headline_en, f.summary_en, f.original_headline, ...f.states, ...Object.values(f.entities).flat()].join(' ').toLowerCase();
-    return state.keywords.filter((k) => text.includes(k.toLowerCase()));
   };
 
   // ── Header: wordmark, quiet live status, clock. Staleness is plain text, not a band. ──
@@ -161,25 +152,16 @@
           h('span', { class: `ver v-${f.verification_status}`, title: VER_LONG[f.verification_status] }, VER_LABEL[f.verification_status]),
           f.published_at ? h('span', {}, ago(f.published_at)) : h('span', {}, 'time unknown'),
           f.is_demo ? h('span', { class: 'demo', title: 'Fictional sample data, not news' }, 'Demo') : null,
-          ...matchedKeywords(f).slice(0, 3).map((k) => h('span', { class: 'kw-hit', title: 'Matches a tracked keyword' }, k))),
+),
         h('h2', { id: `h-${f.event_key}` }, detail ? f.headline_en : h('a', { href: `/flash/${encodeURIComponent(f.event_key)}` }, f.headline_en)),
         isPlaceholderSummary(f) ? null : h('p', { class: 'summary' }, f.summary_en),
         strong ? h('p', { class: 'caution' }, f.caveat) : null,
         detail ? more : h('details', {}, h('summary', {}, 'Details'), more)));
   }
 
-  // ── Search, tracked keywords, sentiment ──
+  // ── Search and sentiment (News) / views ──
   function controls() {
     let t;
-    const kwInput = h('input', { type: 'text', class: 'kw-input', placeholder: state.keywords.length ? 'Add keyword' : 'Track a keyword — e.g. BJP, Bihar, Rahul Gandhi', maxlength: '60', 'aria-label': 'Add a keyword to track',
-      onkeydown: (e) => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const v = e.target.value.trim().replace(/,/g, ' ');
-        if (v && !state.keywords.some((k) => k.toLowerCase() === v.toLowerCase()) && state.keywords.length < 20) {
-          state.keywords = [...state.keywords, v]; saveKeywords(state.keywords); state.view = 'tracked'; render(); focusKw();
-        }
-      } });
     const seg = (key, current, options) => h('div', { class: 'seg', role: 'group' }, ...options.map(([v, l]) =>
       h('button', { type: 'button', 'aria-pressed': String((current || '') === v), onclick: () => setFilter(key, v) }, l)));
     return h('form', { class: 'controls', role: 'search', onsubmit: (e) => e.preventDefault() },
@@ -188,18 +170,12 @@
           oninput: (e) => { clearTimeout(t); t = setTimeout(() => setFilter('q', e.target.value.trim()), 350); } })),
       h('div', { class: 'bar' },
         h('div', { class: 'seg views', role: 'group', 'aria-label': 'View' },
-          h('button', { type: 'button', 'aria-pressed': String(state.view === 'all'), onclick: () => { state.view = 'all'; render(); } }, 'All stories'),
-          h('button', { type: 'button', 'aria-pressed': String(state.view === 'tracked'), onclick: () => { state.view = 'tracked'; render(); } },
-            `Tracked${state.keywords.length ? ` (${state.keywords.length})` : ''}`),
+          h('button', { type: 'button', 'aria-pressed': String(state.view === 'all'), onclick: () => { state.view = 'all'; render(); } }, 'News'),
           h('button', { type: 'button', 'aria-pressed': String(state.view === 'social'), onclick: () => { state.view = 'social'; render(); } }, 'Social')),
         state.view === 'social' ? null : h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Sentiment'),
           seg('sentiment', state.filters.sentiment, [['', 'All'], ['positive', 'Positive'], ['neutral', 'Neutral'], ['negative', 'Negative']]))),
-      state.view === 'social' ? null : h('div', { class: 'keywords' },
-        ...state.keywords.map((k) => h('button', { type: 'button', class: 'kw', title: `Stop tracking “${k}”`,
-          onclick: () => { state.keywords = state.keywords.filter((x) => x !== k); saveKeywords(state.keywords); render(); } }, k, h('span', { 'aria-hidden': 'true' }, ' ×'))),
-        kwInput));
+    );
   }
-  const focusKw = () => { const el = document.querySelector('.kw-input'); if (el) el.focus(); };
   function setFilter(k, v) {
     if (v) state.filters[k] = v; else delete state.filters[k];
     writeUrl();
@@ -211,8 +187,7 @@
     const list = document.getElementById('list');
     if (!list) return;
     if (!state.flashes.length) {
-      list.replaceChildren(h('p', { class: 'empty' }, state.view === 'tracked' && !state.keywords.length ? 'Add a keyword above to track stories about a person, party, place or issue.'
-        : state.view === 'tracked' ? 'No recent stories match your tracked keywords.' : Object.keys(state.filters).length ? 'Nothing matches.' : 'No flashes yet.'));
+      list.replaceChildren(h('p', { class: 'empty' }, Object.keys(state.filters).length ? 'Nothing matches.' : 'No flashes yet.'));
     } else {
       const out = [];
       let lastDay = null;
@@ -232,7 +207,6 @@
   let loadToken = 0;
   async function load(reset) {
     const token = ++loadToken;
-    if (state.view === 'tracked' && !state.keywords.length) { state.flashes = []; state.cursor = null; renderList(); return; }
     const list = document.getElementById('list');
     if (reset && list && !state.flashes.length) list.replaceChildren(h('p', { class: 'empty' }, 'Loading…'));
     try {
