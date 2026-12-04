@@ -17,6 +17,7 @@ test('Meltwater X results: IDs stored, only listed accounts kept, idempotent, ap
   const body = { result: { documents: [
     { document_external_id: '1860000000000000001', document_publish_date: now.toISOString(), document_authors: [{ author_handle: 'INCIndia', author_external_id: '42' }] },
     { document_external_id: '1860000000000000002', document_url: 'https://x.com/AamAadmiParty/status/1860000000000000002', document_authors: [{}] },
+    { document_external_id: '1860000000000000004', document_authors: [{}] },
     { document_external_id: '1860000000000000003', document_authors: [{ author_handle: 'someone_else' }] },
     { document_external_id: 'not-a-number' },
   ] } };

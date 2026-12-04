@@ -36,7 +36,9 @@ export function mapDocument(d, accounts) {
   if (!handle && typeof url === 'string') { const m = url.match(/(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\//); if (m) handle = m[1]; }
   handle = handle ? String(handle).replace(/^@/, '') : null;
   const known = accounts.map((a) => a.handle.toLowerCase());
-  if (handle && !known.includes(handle.toLowerCase())) return { skip: 'other_author' };
+  // Only posts whose author is confirmed as one of the listed party accounts are shown as official posts.
+  if (!handle) return { skip: 'unknown_author' };
+  if (!known.includes(handle.toLowerCase())) return { skip: 'other_author' };
   const posted = pick(d, ['document_publish_date', 'published_date', 'date', 'created_at']);
   return {
     external_id: id,
@@ -64,11 +66,12 @@ export async function pollMeltwaterSocial(db, { apiKey, searchId, accounts, fetc
   let json;
   try { json = await res.json(); } catch { return { status: 'error', error: 'invalid JSON from Meltwater' }; }
   const docs = findDocuments(json);
-  let stored = 0, otherAuthors = 0;
+  let stored = 0, otherAuthors = 0, unknownAuthor = 0;
   const iso = now.toISOString();
   for (const d of docs) {
     const m = mapDocument(d, accounts);
     if (!m) continue;
+    if (m.skip === 'unknown_author') { unknownAuthor++; continue; }
     if (m.skip) { otherAuthors++; continue; }
     const r = db.run('INSERT OR IGNORE INTO social_post(platform, external_id, handle, author_external_id, posted_at, url, fetched_at) VALUES (?,?,?,?,?,?,?)',
       'x', m.external_id, m.handle, m.author_external_id, m.posted_at, m.url, iso);
@@ -77,7 +80,7 @@ export async function pollMeltwaterSocial(db, { apiKey, searchId, accounts, fetc
   const a0 = docs[0] && docs[0].author && typeof docs[0].author === 'object' ? Object.keys(docs[0].author).slice(0, 15).map((k) => `author.${k}`) : [];
   const keys = docs[0] ? [...Object.keys(docs[0]).slice(0, 25), ...a0] : Object.keys(json || {}).slice(0, 10);
   logger.info('meltwater social polled', { found: docs.length, stored, otherAuthors });
-  return { status: 'ok', found: docs.length, stored, otherAuthors, keys };
+  return { status: 'ok', found: docs.length, stored, otherAuthors, unknownAuthor, keys };
 }
 
 export function exportSocial(db, accounts, days = 7) {
