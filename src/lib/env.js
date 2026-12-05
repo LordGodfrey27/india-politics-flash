@@ -85,3 +85,10 @@ export function getConfig() {
 }
 
 export const config = getConfig();
+
+/** Published site URL: ARCHIVE_SEED_URL if set, else derived from the GitHub repository running the workflow. */
+export function siteUrlFromEnv(env = process.env) {
+  if (env.ARCHIVE_SEED_URL) return env.ARCHIVE_SEED_URL;
+  const [owner, name] = String(env.GITHUB_REPOSITORY || '').split('/');
+  return owner && name ? `https://${owner.toLowerCase()}.github.io/${name}/` : undefined;
+}

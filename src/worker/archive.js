@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../lib/logger.js';
+import { siteUrlFromEnv } from '../lib/env.js';
 import { normParty } from '../lib/parties.js';
 export { normParty };
 
@@ -31,7 +32,7 @@ export function buildArchive(db, { days = ARCHIVE_DAYS, now = Date.now() } = {})
  * Write the archive into <siteDir>/archive. Days the database no longer has (e.g. after a cache reset) are copied
  * from the currently published site, so history is not lost.
  */
-export async function writeArchive(db, siteDir, { seedUrl = process.env.ARCHIVE_SEED_URL, days = ARCHIVE_DAYS, fetchImpl = fetch } = {}) {
+export async function writeArchive(db, siteDir, { seedUrl = siteUrlFromEnv(), days = ARCHIVE_DAYS, fetchImpl = fetch } = {}) {
   const dir = path.join(siteDir, 'archive');
   fs.mkdirSync(dir, { recursive: true });
   const { oldest, byDay } = buildArchive(db, { days });

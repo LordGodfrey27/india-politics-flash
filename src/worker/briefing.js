@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildDocx } from '../lib/docx.js';
 import { logger } from '../lib/logger.js';
+import { siteUrlFromEnv } from '../lib/env.js';
 import { buildArchive } from './archive.js';
 
 export const BRIEFING_HOUR_IST = 8;
@@ -169,7 +170,7 @@ export function briefingDocx(b) {
  * Generate the due briefing if missing (retries analysis until noon IST, then settles for a basic edition),
  * then write site/briefing/{index.json, DAY.json, DAY.docx}. Missing days are restored from the published site.
  */
-export async function runBriefing(db, llm, siteDir, { now = new Date(), seedUrl = process.env.ARCHIVE_SEED_URL, fetchImpl = fetch } = {}) {
+export async function runBriefing(db, llm, siteDir, { now = new Date(), seedUrl = siteUrlFromEnv(), fetchImpl = fetch } = {}) {
   const generated = [];
   const hour = Number(istParts(now).hour);
   const today = istDate(now);
