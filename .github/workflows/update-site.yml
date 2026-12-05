@@ -58,6 +58,8 @@ jobs:
           LLM_OUTPUT_USD_PER_MTOK: ${{ vars.LLM_OUTPUT_USD_PER_MTOK || '5' }}
           LLM_DAILY_BUDGET_USD: ${{ vars.LLM_DAILY_BUDGET_USD || '3' }}
           LLM_MONTHLY_BUDGET_USD: ${{ vars.LLM_MONTHLY_BUDGET_USD || '60' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
           ARCHIVE_SEED_URL: https://lordgodfrey27.github.io/india-politics-flash/
           STALE_AFTER_MINUTES: "30"
           MELTWATER_API_KEY: ${{ secrets.MELTWATER_API_KEY }}

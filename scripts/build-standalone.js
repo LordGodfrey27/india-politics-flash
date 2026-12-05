@@ -89,10 +89,11 @@ const local = `
   }
   // Watchlist: terms published with the data (config/watchlist.json); matched on headline, summary, points and entities.
   function watchMatch(f) {
-    const terms = (DATA.watchlist || []).map((t) => String(t).toLowerCase()).filter(Boolean);
+    const terms = (DATA.watchlist || []).map((t) => String(t).trim()).filter((t) => t.length >= 2);
     if (!terms.length) return false;
-    const text = [f.headline_en, f.summary_en, f.original_headline, ...(f.key_points || []), ...(f.ministries || []), ...f.states, ...Object.values(f.entities).flat()].join(' ').toLowerCase();
-    return terms.some((t) => text.includes(t));
+    const text = [f.headline_en, f.summary_en, f.original_headline, ...(f.key_points || []), ...(f.ministries || []), ...f.states, ...Object.values(f.entities).flat()].join(' \n ');
+    const low = text.toLowerCase();
+    return terms.some((t) => (/^[\x20-\x7e]+$/.test(t) ? new RegExp('(^|[^a-z0-9])' + t.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])', 'i').test(text) : low.includes(t.toLowerCase())));
   }
   function localApi(path, pool) {
     const u = new URL(path, 'https://local.invalid');
@@ -153,6 +154,7 @@ const local = `
     if (!r.ok) throw new Error('data HTTP ' + r.status);
     const d = await r.json();
     Object.assign(DATA, { flashes: d.flashes || [], revisions: d.revisions || {}, sources: d.sources || [], status: d.status || {}, social: d.social || DATA.social, watchlist: d.watchlist || [], generated_at: d.generated_at, loaded: true });
+    window.RW_WATCH = DATA.watchlist;
     lastLoad = Date.now();
   }
   function staticStatus() {

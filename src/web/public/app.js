@@ -269,7 +269,9 @@
         selectsEl()),
     );
   }
-  const selectsEl = () => h('div', { class: 'selects' }, select('ministry', 'All ministries', 'ministries'), select('party', 'All parties', 'parties'), select('state', 'All states', 'states'));
+  const selectsEl = () => h('div', { class: 'selects' },
+    (window.RW_WATCH || []).length ? h('button', { type: 'button', class: 'watch', 'aria-pressed': String(!!state.filters.watch), title: `Watchlist: ${window.RW_WATCH.join(', ')}`, onclick: () => setFilter('watch', state.filters.watch ? '' : '1') }, '★ Watchlist') : null,
+    select('ministry', 'All ministries', 'ministries'), select('party', 'All parties', 'parties'), select('state', 'All states', 'states'));
   function select(key, allLabel, facet) {
     const counts = state.facets?.[facet] || {};
     const cur = state.filters[key] || '';
