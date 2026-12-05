@@ -122,9 +122,12 @@ export function briefingDocx(b) {
     blocks.push({ small: 'Automated analysis was unavailable this morning; this edition lists the day’s most-reported stories and coverage statistics.' });
   }
   const rated = s.stance_rated;
-  if (rated < s.stories) blocks.push({ small: `Coverage-of-Govt ratings were available for ${rated} of ${s.stories} stories; shares are of rated stories.` });
-  blocks.push({ table: { header: ['Coverage of Govt', 'Stories', 'Share'], widths: [4680, 2340, 2340],
-    rows: ['favourable', 'neutral', 'unfavourable', 'not_applicable'].map((k) => [STANCE[k], String(s.stance[k]), pct(s.stance[k], rated)]) } });
+  if (!rated) blocks.push({ small: 'Coverage-of-Govt ratings began on 5 Dec 2026; none are available for this day.' });
+  else {
+    if (rated < s.stories) blocks.push({ small: `Coverage-of-Govt ratings were available for ${rated} of ${s.stories} stories; shares are of rated stories.` });
+    blocks.push({ table: { header: ['Coverage of Govt', 'Stories', 'Share'], widths: [4680, 2340, 2340],
+      rows: ['favourable', 'neutral', 'unfavourable', 'not_applicable'].map((k) => [STANCE[k], String(s.stance[k]), pct(s.stance[k], rated)]) } });
+  }
   if (a) {
     if (a.government_coverage.favourable_themes.length) blocks.push({ h3: 'Favourable themes' }, ...a.government_coverage.favourable_themes.map((x) => ({ bullet: x })));
     if (a.government_coverage.critical_themes.length) blocks.push({ h3: 'Critical themes' }, ...a.government_coverage.critical_themes.map((x) => ({ bullet: x })));

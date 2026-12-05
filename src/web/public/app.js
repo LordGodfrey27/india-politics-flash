@@ -488,9 +488,9 @@
           t.stories?.length ? h('p', { class: 'meta' }, ...t.stories.map((x) => h('span', {}, ext(x.url, x.outlet || 'Report')))) : null)),
         h('h3', {}, 'Coverage of the Union Government'), h('p', {}, a.government_coverage.summary)]
         : h('p', { class: 'meta' }, 'Automated analysis was unavailable for this edition; key statistics and the most-reported stories are below.'),
-      h('div', { class: 'bars' },
-        ...['favourable', 'neutral', 'unfavourable'].map((k) => bar(STANCE_LABEL[k].replace(' to Govt', '').replace(' on Govt', ''), s.stance[k], s.stance_rated, `st-${k}`))),
-      s.stance_rated < s.stories ? h('p', { class: 'meta' }, `Rated for ${s.stance_rated} of ${s.stories} stories.`) : null,
+      s.stance_rated ? h('div', { class: 'bars' },
+        ...['favourable', 'neutral', 'unfavourable'].map((k) => bar(STANCE_LABEL[k].replace(' to Govt', '').replace(' on Govt', ''), s.stance[k], s.stance_rated, `st-${k}`))) : h('p', { class: 'meta' }, 'Coverage-of-Govt ratings began on 5 Dec 2026.'),
+      s.stance_rated && s.stance_rated < s.stories ? h('p', { class: 'meta' }, `Rated for ${s.stance_rated} of ${s.stories} stories.`) : null,
       a && a.government_coverage.favourable_themes.length ? [h('h4', {}, 'Favourable themes'), ul(a.government_coverage.favourable_themes)] : null,
       a && a.government_coverage.critical_themes.length ? [h('h4', {}, 'Critical themes'), ul(a.government_coverage.critical_themes)] : null,
       a && a.opposition.length ? [h('h3', {}, 'Opposition'), ...a.opposition.map((o) => h('p', {}, h('b', {}, `${o.party}: `), o.summary))] : null,
