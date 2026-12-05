@@ -2,7 +2,7 @@
    One column, white page, near-black text, gray secondary text, hairline rules.
    The only colour is a small red dot for breaking news and delayed data. */
 :root {
-  --ink: #111418; --ink-2: #33383f; --muted: #737a84; --faint: #a3a9b1;
+  --navy: #1f3a68; --ink: #111418; --ink-2: #33383f; --muted: #737a84; --faint: #a3a9b1;
   --line: #ececec; --line-2: #dcdcdc; --red: #c8281e;
   --sans: Calibri, Carlito, "Segoe UI", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Bengali", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -55,6 +55,7 @@ button.text:hover { color: var(--ink); }
 .ver.v-disputed { color: var(--ink); font-weight: 600; }
 .demo { border: 1px solid var(--line-2); border-radius: 3px; padding: 0 5px; font-size: 11px; line-height: 17px; }
 .flash h2 { font-size: 18px; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; margin: 0 0 6px; }
+.flash h2, .flash h2 a { color: var(--navy); }
 .flash h2 a { text-decoration: none; }
 .flash h2 a:hover { text-decoration: underline; text-decoration-color: var(--line-2); }
 .summary { margin: 0; color: var(--ink-2); }
@@ -128,3 +129,12 @@ details.kp:not([open]) + details { margin-left: 14px; }
 .flash .body > details[open] { display: block; margin-left: 0; }
 .points { margin: 6px 0 2px; padding-left: 18px; color: var(--ink-2); }
 .points li { margin: 3px 0; }
+
+/* Date range + Excel download */
+.dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 12px 0 2px; font-size: 13.5px; }
+.dates .date { display: flex; flex-direction: column; gap: 2px; }
+.dates .lbl { font-size: 12px; color: var(--ink-2); }
+.dates input[type=date] { font: inherit; font-size: 14px; color: var(--ink); border: 0; border-bottom: 1px solid var(--line-2); padding: 4px 0; background: transparent; border-radius: 0; min-width: 9.5em; }
+.dates button.dl { margin-left: auto; font: inherit; font-size: 13.5px; color: #fff; background: var(--navy); border: 0; border-radius: 4px; padding: 7px 14px; cursor: pointer; }
+.dates button.dl:hover { filter: brightness(1.12); }
+@media (max-width: 560px) { .dates button.dl { margin-left: 0; width: 100%; } .dates .date { flex: 1; } }

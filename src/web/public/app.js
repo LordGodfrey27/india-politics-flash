@@ -14,7 +14,77 @@
     officially_confirmed: 'Officially confirmed — official record attached', disputed: 'Disputed — credible sources conflict',
   };
   const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
-  const FILTER_KEYS = ['q', 'sentiment'];
+  const FILTER_KEYS = ['q', 'sentiment', 'from', 'to'];
+  const KEEP_DAYS = 90;
+  const istDate = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
+  const istTime = (iso) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+
+  // ── Minimal .xlsx writer (no libraries): one sheet, bold frozen header, filters, wrapped text. ──
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(); const parts = []; const central = []; let off = 0;
+    for (const [name, text] of files) {
+      const nb = enc.encode(name), db = enc.encode(text), crc = crc32(db);
+      const lh = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, 0, 2], [12, 0x21, 2], [14, crc, 4], [18, db.length, 4], [22, db.length, 4], [26, nb.length, 2], [28, 0, 2]]
+        .forEach(([o, v, s]) => (s === 4 ? lh.setUint32(o, v, true) : lh.setUint16(o, v, true)));
+      const ch = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, 0, 2], [14, 0x21, 2], [16, crc, 4], [20, db.length, 4], [24, db.length, 4], [28, nb.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]]
+        .forEach(([o, v, s]) => (s === 4 ? ch.setUint32(o, v, true) : ch.setUint16(o, v, true)));
+      parts.push(new Uint8Array(lh.buffer), nb, db); central.push(new Uint8Array(ch.buffer), nb);
+      off += 30 + nb.length + db.length;
+    }
+    const csize = central.reduce((a, b) => a + b.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, csize, 4], [16, off, 4], [20, 0, 2]]
+      .forEach(([o, v, s]) => (s === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true)));
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  const xesc = (v) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').slice(0, 32000);
+  const colName = (i) => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
+  function xlsx(headers, rows, widths, linkCol) {
+    const cell = (v, r, c, style) => {
+      const ref = `${colName(c)}${r}`;
+      if (c === linkCol && v) return `<c r="${ref}" t="str" s="3"><f>HYPERLINK("${xesc(v).replace(/&quot;/g, '""')}","Open")</f><v>Open</v></c>`;
+      return `<c r="${ref}" t="inlineStr" s="${style}"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+    };
+    const sheetRows = [`<row r="1">${headers.map((v, c) => cell(v, 1, c, 1)).join('')}</row>`,
+      ...rows.map((row, i) => `<row r="${i + 2}">${row.map((v, c) => cell(v, i + 2, c, 2)).join('')}</row>`)].join('');
+    const last = `${colName(headers.length - 1)}${rows.length + 1}`;
+    const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${last}"/></worksheet>`;
+    return zip([
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Raisina Wire" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF1F3A68"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3A68"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+      ['xl/worksheets/sheet1.xml', sheet],
+    ]);
+  }
+  const VER_TEXT = { official_confirmation: 'Official confirmation', corroborated: 'Corroborated', single_source: 'Single source', unverified_single_source: 'Single source', disputed: 'Disputed', needs_review: 'Under review' };
+  function downloadExcel(flashes) {
+    const when = (f) => f.published_at || f.updated_at;
+    const list = [...flashes].sort((a, b) => (Date.parse(when(b)) || 0) - (Date.parse(when(a)) || 0));
+    const headers = ['Date (IST)', 'Time (IST)', 'Headline', 'Summary', 'Key points', 'Publisher', 'Author', 'Also reported by', 'Verification', 'Sentiment', 'Urgency', 'Topics', 'States', 'Parties', 'People', 'Original headline', 'Language', 'Link'];
+    const rows = list.map((f) => [
+      when(f) ? istDate(new Date(when(f))) : '', when(f) ? istTime(when(f)) : '', f.headline_en, f.summary_en,
+      (f.key_points || []).map((k) => `• ${k}`).join('\n'), f.source?.name, f.source?.author || '',
+      (f.related_sources || []).map((s) => s.name).filter((v, i, a) => a.indexOf(v) === i).join(', '),
+      VER_TEXT[f.verification_status] || f.verification_status || '', f.sentiment || 'neutral', f.urgency || '',
+      (f.topics || []).map((t) => t.replace(/_/g, ' ')).join(', '), (f.states || []).join(', '), (f.entities?.parties || []).join(', '),
+      (f.entities?.people || []).join(', '), f.original_headline !== f.headline_en ? f.original_headline : '', f.original_language || '', f.source?.url || '',
+    ]);
+    const blob = xlsx(headers, rows, [11, 8, 50, 60, 70, 22, 20, 28, 16, 11, 11, 24, 18, 18, 28, 40, 9, 9], headers.length - 1);
+    const from = state.filters.from || (list.length ? istDate(new Date(when(list[list.length - 1]))) : istDate(new Date()));
+    const to = state.filters.to || (list.length ? istDate(new Date(when(list[0]))) : istDate(new Date()));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Raisina-Wire_${from === to ? from : `${from}_to_${to}`}.xlsx`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
   const SENT_LABEL = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' };
 
   function h(tag, attrs, ...kids) {
@@ -174,6 +244,7 @@
       state.view === 'social' ? null : h('div', { class: 'searchline' },
         h('input', { type: 'search', 'aria-label': 'Search', placeholder: 'Search political news', value: state.filters.q || '', maxlength: '100',
           oninput: (e) => { clearTimeout(t); t = setTimeout(() => setFilter('q', e.target.value.trim()), 350); } })),
+      state.view === 'social' ? null : dateControls(),
       h('div', { class: 'bar' },
         h('div', { class: 'seg views', role: 'group', 'aria-label': 'View' },
           h('button', { type: 'button', 'aria-pressed': String(state.view === 'all'), onclick: () => { state.view = 'all'; render(); } }, 'News'),
@@ -181,6 +252,36 @@
         state.view === 'social' ? null : h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Sentiment'),
           seg('sentiment', state.filters.sentiment, [['', 'All'], ['positive', 'Positive'], ['neutral', 'Neutral'], ['negative', 'Negative']]))),
     );
+  }
+  function dateControls() {
+    const today = istDate(new Date());
+    const min = istDate(new Date(Date.now() - (KEEP_DAYS - 1) * 86400_000));
+    const f = state.filters;
+    const setRange = (from, to) => {
+      if (from && to && from > to) [from, to] = [to, from];
+      for (const [k, v] of [['from', from], ['to', to]]) { if (v) state.filters[k] = v; else delete state.filters[k]; }
+      render();
+    };
+    const input = (k, label) => h('label', { class: 'date' }, h('span', { class: 'lbl' }, label),
+      h('input', { type: 'date', min, max: today, value: f[k] || '', 'aria-label': `${label} date`,
+        onchange: (e) => { const v = e.target.value; if (k === 'from') setRange(v, f.to || (v ? today : '')); else setRange(f.from || v, v); } }));
+    const busy = { v: false };
+    return h('div', { class: 'dates' },
+      input('from', 'From'), input('to', 'To'),
+      f.from || f.to ? h('button', { type: 'button', class: 'text', onclick: () => setRange('', '') }, 'Clear dates') : null,
+      h('button', { type: 'button', class: 'dl', title: 'Download the stories shown (with the current dates, search and sentiment) as an Excel file',
+        onclick: async (e) => {
+          if (busy.v) return; busy.v = true; const b = e.currentTarget; const txt = b.textContent; b.textContent = 'Preparing…';
+          try { downloadExcel(await allMatching()); } catch (err) { alert(`Download failed: ${err.message}`); } finally { busy.v = false; b.textContent = txt; }
+        } }, 'Download Excel'));
+  }
+  async function allMatching() {
+    let out = [...state.flashes]; let cursor = state.cursor; let guard = 0;
+    while (cursor && guard++ < 100) {
+      const r = await api(`/api/flashes?${queryString({ limit: 100, before: cursor })}`);
+      out = out.concat(r.flashes); cursor = r.next_cursor;
+    }
+    return out;
   }
   function setFilter(k, v) {
     if (v) state.filters[k] = v; else delete state.filters[k];

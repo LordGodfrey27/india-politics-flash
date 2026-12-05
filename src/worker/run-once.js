@@ -11,6 +11,7 @@ import { createLlm, describeKey } from '../pipeline/llm.js';
 import { createWorker } from './index.js';
 import { sweepOutOfScope } from '../pipeline/flash.js';
 import { processArticle, KP_VERSION } from '../pipeline/process.js';
+import { writeArchive, ARCHIVE_DAYS } from './archive.js';
 import { listFlashes, flashDetail } from '../web/queries.js';
 import { getSystemStatus } from '../web/status.js';
 import { pollMeltwaterSocial, exportSocial, loadSocialAccounts, backfillHandles } from '../pipeline/social-meltwater.js';
@@ -128,6 +129,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       ingest_ok: !!data.status.ingest?.ok, last_successful_poll_at: data.status.ingest?.last_successful_poll_at || null,
     }));
     logger.info('site data exported', { path: exportPath, flashes: data.flashes.length });
+    const arc = await writeArchive(db, path.dirname(exportPath));
+    if (process.env.GITHUB_ACTIONS) console.log(`::notice title=Archive::days=${arc.days} stories=${arc.stories} restored_from_site=${arc.seeded} (keeps ${ARCHIVE_DAYS} days)`);
   }
   db.raw.exec('PRAGMA wal_checkpoint(TRUNCATE)');
   db.close();

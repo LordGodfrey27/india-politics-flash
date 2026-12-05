@@ -18,7 +18,7 @@
    One column, white page, near-black text, gray secondary text, hairline rules.
    The only colour is a small red dot for breaking news and delayed data. */
 :root {
-  --ink: #111418; --ink-2: #33383f; --muted: #737a84; --faint: #a3a9b1;
+  --navy: #1f3a68; --ink: #111418; --ink-2: #33383f; --muted: #737a84; --faint: #a3a9b1;
   --line: #ececec; --line-2: #dcdcdc; --red: #c8281e;
   --sans: Calibri, Carlito, "Segoe UI", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Bengali", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -71,6 +71,7 @@ button.text:hover { color: var(--ink); }
 .ver.v-disputed { color: var(--ink); font-weight: 600; }
 .demo { border: 1px solid var(--line-2); border-radius: 3px; padding: 0 5px; font-size: 11px; line-height: 17px; }
 .flash h2 { font-size: 18px; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; margin: 0 0 6px; }
+.flash h2, .flash h2 a { color: var(--navy); }
 .flash h2 a { text-decoration: none; }
 .flash h2 a:hover { text-decoration: underline; text-decoration-color: var(--line-2); }
 .summary { margin: 0; color: var(--ink-2); }
@@ -145,6 +146,15 @@ details.kp:not([open]) + details { margin-left: 14px; }
 .points { margin: 6px 0 2px; padding-left: 18px; color: var(--ink-2); }
 .points li { margin: 3px 0; }
 
+/* Date range + Excel download */
+.dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 12px 0 2px; font-size: 13.5px; }
+.dates .date { display: flex; flex-direction: column; gap: 2px; }
+.dates .lbl { font-size: 12px; color: var(--ink-2); }
+.dates input[type=date] { font: inherit; font-size: 14px; color: var(--ink); border: 0; border-bottom: 1px solid var(--line-2); padding: 4px 0; background: transparent; border-radius: 0; min-width: 9.5em; }
+.dates button.dl { margin-left: auto; font: inherit; font-size: 13.5px; color: #fff; background: var(--navy); border: 0; border-radius: 4px; padding: 7px 14px; cursor: pointer; }
+.dates button.dl:hover { filter: brightness(1.12); }
+@media (max-width: 560px) { .dates button.dl { margin-left: 0; width: 100%; } .dates .date { flex: 1; } }
+
 </style>
 </head>
 <body class="public">
@@ -153,7 +163,8 @@ details.kp:not([open]) + details { margin-left: 14px; }
 // ───────────────────────── SETTINGS (edit me) ─────────────────────────
 const CONFIG = {
   API_BASE: '',             // live server mode: e.g. 'https://flash.example.in' (realtime stream)
-  DATA_URL: '',             // static mode: JSON published by the scheduled worker (e.g. GitHub Pages)
+  DATA_URL: '',
+  ARCHIVE_URL: '',          // static mode: one JSON file per IST day, last 90 days             // static mode: JSON published by the scheduled worker (e.g. GitHub Pages)
   VERSION_URL: 'version.json', // static mode: small file checked every CHECK_EVERY_SECONDS; data.json is fetched only on change
   CHECK_EVERY_SECONDS: 15,
   STALE_AFTER_MINUTES: 30,  // static mode: show "Stale data" if the data is older than this
@@ -161,9 +172,9 @@ const CONFIG = {
 // Embedded data: all 46 catalog sources + a fictional DEMO snapshot used only in preview mode.
 const DATA = {
   sources: [{"id":"ie-politics","name":"The Indian Express — Politics","url":"https://indianexpress.com/section/politics/feed/","language":"en","beat":"politics","tier":"high","ownership_group":"indianexpress.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ie-political-pulse","name":"The Indian Express — Political Pulse","url":"https://indianexpress.com/section/political-pulse/feed/","language":"en","beat":"party_organization","tier":"high","ownership_group":"indianexpress.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ie-elections","name":"The Indian Express — Elections","url":"https://indianexpress.com/elections/feed/","language":"en","beat":"elections","tier":"high","ownership_group":"indianexpress.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ie-governance","name":"The Indian Express — Governance","url":"https://indianexpress.com/section/governance/feed/","language":"en","beat":"governance","tier":"high","ownership_group":"indianexpress.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"hindu-national","name":"The Hindu — National","url":"https://www.thehindu.com/news/national/feeder/default.rss","language":"en","beat":"national_politics","tier":"high","ownership_group":"thehindu.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"hindu-tamilnadu","name":"The Hindu — Tamil Nadu","url":"https://www.thehindu.com/news/national/tamil-nadu/feeder/default.rss","language":"en","beat":"state_politics","tier":"high","ownership_group":"thehindu.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ht-india","name":"Hindustan Times — India","url":"https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml","language":"en","beat":"national_politics","tier":"high","ownership_group":"ht-media","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"indiatoday-india","name":"India Today — India","url":"https://www.indiatoday.in/rss/1206578","language":"en","beat":"national_politics","tier":"medium","ownership_group":"india-today-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"news18-india","name":"News18 — India","url":"https://www.news18.com/commonfeeds/v1/eng/rss/india.xml","language":"en","beat":"national_politics","tier":"medium","ownership_group":"network18","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bbc-india","name":"BBC News — India","url":"https://feeds.bbci.co.uk/news/world/asia/india/rss.xml","language":"en","beat":"india_international","tier":"high","ownership_group":"bbc","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"guardian-india","name":"The Guardian — India","url":"https://www.theguardian.com/world/india/rss","language":"en","beat":"international_coverage","tier":"high","ownership_group":"theguardian.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"inn-politics","name":"India News Network — Politics","url":"https://www.indianewsnetwork.com/rss.en.politics.xml","language":"en","beat":"politics","tier":"medium","ownership_group":"indianewsnetwork.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"inn-diplomacy","name":"India News Network — Diplomacy","url":"https://www.indianewsnetwork.com/rss.en.diplomacy.xml","language":"en","beat":"foreign_policy","tier":"medium","ownership_group":"indianewsnetwork.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bbc-hindi","name":"BBC Hindi","url":"https://feeds.bbci.co.uk/hindi/rss.xml","language":"hi","beat":"national_politics","tier":"high","ownership_group":"bbc","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"aajtak-hindi","name":"Aaj Tak — Top Stories","url":"https://www.aajtak.in/rssfeeds?id=home","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"india-today-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"amarujala-hindi","name":"Amar Ujala — Breaking News","url":"https://www.amarujala.com/rss/breaking-news.xml","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"amarujala.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bhaskar-national","name":"Dainik Bhaskar — National","url":"https://www.bhaskar.com/rss-v1--category-1061.xml","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"bhaskar.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bbc-tamil","name":"BBC Tamil","url":"https://feeds.bbci.co.uk/tamil/rss.xml","language":"ta","beat":"state_politics","tier":"high","ownership_group":"bbc","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"oneindia-tamil","name":"Oneindia Tamil — News","url":"https://tamil.oneindia.com/rss/feeds/tamil-news-fb.xml","language":"ta","beat":"state_politics","tier":"medium","ownership_group":"oneindia.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bbc-bangla","name":"BBC Bangla","url":"https://feeds.bbci.co.uk/bengali/rss.xml","language":"bn","beat":"state_politics","tier":"high","ownership_group":"bbc","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"theprint-politics","name":"ThePrint — Politics","url":"https://theprint.in/category/politics/feed/","language":"en","beat":"politics","tier":"high","ownership_group":"theprint.in","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"et-politics","name":"The Economic Times — Politics & Nation","url":"https://economictimes.indiatimes.com/news/politics-and-nation/rssfeeds/1052732854.cms","language":"en","beat":"politics","tier":"high","ownership_group":"times-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"toi-india","name":"The Times of India — India","url":"https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms","language":"en","beat":"national_politics","tier":"medium","ownership_group":"times-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"livemint-politics","name":"Mint — Politics","url":"https://www.livemint.com/rss/politics","language":"en","beat":"politics","tier":"high","ownership_group":"ht-media","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"thequint-news","name":"The Quint — News","url":"https://www.thequint.com/stories.rss?section=news","language":"en","beat":"national_politics","tier":"medium","ownership_group":"thequint.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"frontline","name":"Frontline","url":"https://frontline.thehindu.com/feeder/default.rss","language":"en","beat":"politics","tier":"high","ownership_group":"thehindu.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"hindu-elections","name":"The Hindu — Elections","url":"https://www.thehindu.com/elections/feeder/default.rss","language":"en","beat":"elections","tier":"high","ownership_group":"thehindu.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"abplive-india","name":"ABP Live — India","url":"https://www.abplive.com/news/india/feed","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"abplive.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"tv9hindi-india","name":"TV9 Bharatvarsh — India","url":"https://www.tv9hindi.com/india/feed","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"tv9hindi.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"thewire-feed","name":"The Wire","url":"https://cms.thewire.in/feed","language":"en","beat":"politics","tier":"high","ownership_group":"thewire","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"scroll-feed","name":"Scroll","url":"https://feeds.feedburner.com/ScrollinArticles.rss","language":"en","beat":"national_politics","tier":"high","ownership_group":"scroll.in","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"jagran-national","name":"Dainik Jagran — National","url":"https://rss.jagran.com/rss/news/national.xml","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"jagran.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"deccanherald-india","name":"Deccan Herald — India","url":"https://www.deccanherald.com/stories.rss?section=india","language":"en","beat":"national_politics","tier":"high","ownership_group":"deccanherald.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"dinamani-all","name":"Dinamani","url":"https://www.dinamani.com/stories.rss","language":"ta","beat":"state_politics","tier":"medium","ownership_group":"nie-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"indiatv-top","name":"India TV — Top stories","url":"https://www.indiatvnews.com/rssnews/topstory.xml","language":"en","beat":"national_politics","tier":"medium","ownership_group":"india-tv","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"indiatv-hindi","name":"India TV Hindi — Top stories","url":"https://www.indiatv.in/rssnews/topstory.xml","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"india-tv","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"newsonair-national","name":"All India Radio News — National","url":"https://newsonair.gov.in/category/national/feed/","language":"en","beat":"governance","tier":"high","ownership_group":"prasar-bharati","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ndtv-india","name":"NDTV — India","url":"https://feeds.feedburner.com/ndtvnews-india-news","language":"en","beat":"national_politics","tier":"high","ownership_group":"ndtv","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ndtv-hindi-india","name":"NDTV India (Hindi) — India","url":"https://feeds.feedburner.com/ndtvkhabar-india","language":"hi","beat":"national_politics","tier":"high","ownership_group":"ndtv","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"nationalherald-politics","name":"National Herald — Politics","url":"https://www.nationalheraldindia.com/stories.rss?section=politics","language":"en","beat":"politics","tier":"medium","ownership_group":"national-herald","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"onmanorama-india","name":"Onmanorama — India","url":"https://www.onmanorama.com/topic/destination/4/india.feeds.rss.xml","language":"en","beat":"national_politics","tier":"medium","ownership_group":"manorama-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"news18-politics","name":"News18 — Politics","url":"https://www.news18.com/commonfeeds/v1/eng/rss/politics.xml","language":"en","beat":"politics","tier":"medium","ownership_group":"network18","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"news18-hindi-nation","name":"News18 Hindi — Nation","url":"https://hindi.news18.com/rss/khabar/nation/nation.xml","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"network18","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"theprint-india","name":"ThePrint — India","url":"https://theprint.in/category/india/feed/","language":"en","beat":"national_politics","tier":"high","ownership_group":"theprint.in","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"timesnow-india","name":"Times Now — India","url":"https://www.timesnownews.com/feeds/gns-en-india.xml","language":"en","beat":"national_politics","tier":"medium","ownership_group":"times-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ndtv-feedburner","name":"NDTV — Top Stories (third-party FeedBurner)","url":"https://feeds.feedburner.com/ndtvnews-top-stories","language":"en","beat":"national_politics","tier":"fallback","ownership_group":"ndtv.com","enabled":false,"fallback":true,"health":"pending","last_success_at":null}],
-  flashes: [{"event_key":"20261204-demo-fictional-coalition-talks-announced-between-5d2c73","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Fictional coalition talks announced between Demo Party A and Demo Party C","summary_en":"Leaders of the fictional Demo Party A and Demo Party C said they had begun coalition talks, according to the Gamma Times. Sample text only.","original_headline":"BREAKING [DEMO] Fictional Union Demo Ministry announces coalition talks","original_language":"en","published_at":"2026-12-04T18:21:25.395Z","event_at":null,"updated_at":"2026-12-04T18:33:25.411Z","source":{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/155e695441"},"verification_status":"corroborated","related_sources":[{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/448175b64a","headline":"[DEMO] Demo Party A, Demo Party C open coalition talks","published_at":"2026-12-04T18:25:25.395Z","independent_group":"alpha.example.org"}],"entities":{"people":[],"parties":["Demo Party A","Demo Party C"],"organizations":[],"locations":["Demo Capital"]},"states":[],"topics":["parties_leaders","parliament_government"],"urgency":"breaking","sentiment":"neutral","key_points":[],"why_it_matters":"Example of a breaking flash corroborated by independent outlets.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261204-demo-protest-fictional-demo-town-tension-5cc197","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet","summary_en":"A single fictional Tamil-language outlet reports a protest and tension in Demo Town. No other source has reported it. Sample text only.","original_headline":"[டெமோ] கற்பனை டெமோ நகரில் போராட்டம்: பதற்றம்","original_language":"ta","published_at":"2026-12-04T18:13:25.395Z","event_at":null,"updated_at":"2026-12-04T18:33:25.410Z","source":{"id":"demo-delta","name":"DEMO Delta Seithigal (fictional)","tier":"medium","url":"https://delta.example.org/demo/eafdd04993"},"verification_status":"unverified_single_source","related_sources":[],"entities":{"people":[],"parties":[],"organizations":[],"locations":["Demo Town"]},"states":["Demo State"],"topics":["protests"],"urgency":"developing","sentiment":"negative","key_points":[],"why_it_matters":"Example of a high-stakes claim shown prominently as unverified.","caveat":"UNVERIFIED high-stakes report (unrest) from a single source.","revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261204-demo-demo-state-assembly-passes-fictional-07d376","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Demo State assembly passes fictional Model Water Sharing Bill","summary_en":"According to the fictional Alpha Gazette, the Demo State assembly passed the Model Water Sharing Bill after a day-long debate. This is sample text, not real news.","original_headline":"[DEMO] Fictional Demo State assembly passes Model Water Sharing Bill","original_language":"en","published_at":"2026-12-04T17:43:25.395Z","event_at":null,"updated_at":"2026-12-04T18:33:25.400Z","source":{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/c6dc958c69"},"verification_status":"corroborated","related_sources":[{"id":"demo-beta","name":"DEMO Beta Samachar (fictional)","tier":"medium","url":"https://beta.example.org/demo/31b381d9f0","headline":"[डेमो] काल्पनिक डेमो राज्य विधानसभा ने मॉडल जल बंटवारा विधेयक पारित किया","published_at":"2026-12-04T17:58:25.395Z","independent_group":"beta.example.org"}],"entities":{"people":[],"parties":["Demo Party A"],"organizations":["Demo State Assembly"],"locations":["Demo City"]},"states":["Demo State"],"topics":["state_politics","parliament_government"],"urgency":"routine","sentiment":"positive","key_points":[],"why_it_matters":"Demonstrates how a corroborated legislative flash is displayed.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261204-demo-demo-party-names-state-unit-424d52","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Demo Party B names new state unit chief, says party statement","summary_en":"Demo Party B announced a new chief for its Demo State unit, according to a party statement reported by the fictional Gamma Times. Sample text only.","original_headline":"[DEMO] Fictional Demo Party B names new state unit chief","original_language":"en","published_at":"2026-12-04T16:58:25.395Z","event_at":null,"updated_at":"2026-12-04T18:33:25.402Z","source":{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/10a32f7fba"},"verification_status":"unverified_single_source","related_sources":[],"entities":{"people":["Demo Person One"],"parties":["Demo Party B"],"organizations":[],"locations":[]},"states":["Demo State"],"topics":["parties_leaders"],"urgency":"routine","sentiment":"neutral","key_points":[],"why_it_matters":"Example of a single-source, unverified organisational update.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261204-demo-election-body-schedules-fictional-bypoll-fe5f7c","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","summary_en":"A fictional election body scheduled a bypoll for Demo Constituency, according to a wire report carried by two demo outlets. Sample text only.","original_headline":"[DEMO] Election body schedules fictional bypoll in Demo Constituency (PTI)","original_language":"en","published_at":"2026-12-04T16:23:25.395Z","event_at":null,"updated_at":"2026-12-04T18:33:25.409Z","source":{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/59f4b97aff"},"verification_status":"unverified_single_source","related_sources":[{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/a533633244","headline":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","published_at":"2026-12-04T16:28:25.395Z","independent_group":"wire:PTI"}],"entities":{"people":[],"parties":[],"organizations":["Demo Election Body"],"locations":["Demo Constituency"]},"states":["Demo State"],"topics":["elections"],"urgency":"routine","sentiment":"neutral","key_points":[],"why_it_matters":"Shows that two outlets carrying the same wire copy count as one source.","caveat":"Multiple outlets carry the same PTI wire report; this is not independent corroboration.","revision":1,"is_demo":true,"ai_generated":true}],
-  revisions: {"20261204-demo-fictional-coalition-talks-announced-between-5d2c73":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T18:33:25.411Z","headline_en":"[DEMO] Fictional coalition talks announced between Demo Party A and Demo Party C","verification_status":"corroborated","status":"published"}],"20261204-demo-protest-fictional-demo-town-tension-5cc197":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T18:33:25.410Z","headline_en":"[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet","verification_status":"unverified_single_source","status":"published"}],"20261204-demo-demo-state-assembly-passes-fictional-07d376":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T18:33:25.400Z","headline_en":"[DEMO] Demo State assembly passes fictional Model Water Sharing Bill","verification_status":"corroborated","status":"published"}],"20261204-demo-demo-party-names-state-unit-424d52":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T18:33:25.402Z","headline_en":"[DEMO] Demo Party B names new state unit chief, says party statement","verification_status":"unverified_single_source","status":"published"}],"20261204-demo-election-body-schedules-fictional-bypoll-fe5f7c":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-04T18:33:25.409Z","headline_en":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","verification_status":"unverified_single_source","status":"published"}]},
-  social: {"accounts":[{"platform":"x","handle":"INCIndia","x_user_id":"1153045459","name":"Indian National Congress","party":"INC"},{"platform":"x","handle":"IYC","x_user_id":"16293020","name":"Indian Youth Congress","party":"INC (youth wing)"},{"platform":"x","handle":"AamAadmiParty","x_user_id":"711694309","name":"Aam Aadmi Party","party":"AAP"}],"posts":[]},
+  flashes: [{"event_key":"20261205-demo-fictional-coalition-talks-announced-between-e918d2","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Fictional coalition talks announced between Demo Party A and Demo Party C","summary_en":"Leaders of the fictional Demo Party A and Demo Party C said they had begun coalition talks, according to the Gamma Times. Sample text only.","original_headline":"BREAKING [DEMO] Fictional Union Demo Ministry announces coalition talks","original_language":"en","published_at":"2026-12-05T11:52:59.950Z","event_at":null,"updated_at":"2026-12-05T12:04:59.975Z","source":{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/155e695441"},"verification_status":"corroborated","related_sources":[{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/448175b64a","headline":"[DEMO] Demo Party A, Demo Party C open coalition talks","published_at":"2026-12-05T11:56:59.950Z","independent_group":"alpha.example.org"}],"entities":{"people":[],"parties":["Demo Party A","Demo Party C"],"organizations":[],"locations":["Demo Capital"]},"states":[],"topics":["parties_leaders","parliament_government"],"urgency":"breaking","sentiment":"neutral","key_points":[],"why_it_matters":"Example of a breaking flash corroborated by independent outlets.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261205-demo-protest-fictional-demo-town-tension-2ce646","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet","summary_en":"A single fictional Tamil-language outlet reports a protest and tension in Demo Town. No other source has reported it. Sample text only.","original_headline":"[டெமோ] கற்பனை டெமோ நகரில் போராட்டம்: பதற்றம்","original_language":"ta","published_at":"2026-12-05T11:44:59.950Z","event_at":null,"updated_at":"2026-12-05T12:04:59.974Z","source":{"id":"demo-delta","name":"DEMO Delta Seithigal (fictional)","tier":"medium","url":"https://delta.example.org/demo/eafdd04993"},"verification_status":"unverified_single_source","related_sources":[],"entities":{"people":[],"parties":[],"organizations":[],"locations":["Demo Town"]},"states":["Demo State"],"topics":["protests"],"urgency":"developing","sentiment":"negative","key_points":[],"why_it_matters":"Example of a high-stakes claim shown prominently as unverified.","caveat":"UNVERIFIED high-stakes report (unrest) from a single source.","revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261205-demo-demo-state-assembly-passes-fictional-9f4b17","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Demo State assembly passes fictional Model Water Sharing Bill","summary_en":"According to the fictional Alpha Gazette, the Demo State assembly passed the Model Water Sharing Bill after a day-long debate. This is sample text, not real news.","original_headline":"[DEMO] Fictional Demo State assembly passes Model Water Sharing Bill","original_language":"en","published_at":"2026-12-05T11:14:59.950Z","event_at":null,"updated_at":"2026-12-05T12:04:59.958Z","source":{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/c6dc958c69"},"verification_status":"corroborated","related_sources":[{"id":"demo-beta","name":"DEMO Beta Samachar (fictional)","tier":"medium","url":"https://beta.example.org/demo/31b381d9f0","headline":"[डेमो] काल्पनिक डेमो राज्य विधानसभा ने मॉडल जल बंटवारा विधेयक पारित किया","published_at":"2026-12-05T11:29:59.950Z","independent_group":"beta.example.org"}],"entities":{"people":[],"parties":["Demo Party A"],"organizations":["Demo State Assembly"],"locations":["Demo City"]},"states":["Demo State"],"topics":["state_politics","parliament_government"],"urgency":"routine","sentiment":"positive","key_points":[],"why_it_matters":"Demonstrates how a corroborated legislative flash is displayed.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261205-demo-demo-party-names-state-unit-2548df","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Demo Party B names new state unit chief, says party statement","summary_en":"Demo Party B announced a new chief for its Demo State unit, according to a party statement reported by the fictional Gamma Times. Sample text only.","original_headline":"[DEMO] Fictional Demo Party B names new state unit chief","original_language":"en","published_at":"2026-12-05T10:29:59.950Z","event_at":null,"updated_at":"2026-12-05T12:04:59.960Z","source":{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/10a32f7fba"},"verification_status":"unverified_single_source","related_sources":[],"entities":{"people":["Demo Person One"],"parties":["Demo Party B"],"organizations":[],"locations":[]},"states":["Demo State"],"topics":["parties_leaders"],"urgency":"routine","sentiment":"neutral","key_points":[],"why_it_matters":"Example of a single-source, unverified organisational update.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261205-demo-election-body-schedules-fictional-bypoll-bd9838","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","summary_en":"A fictional election body scheduled a bypoll for Demo Constituency, according to a wire report carried by two demo outlets. Sample text only.","original_headline":"[DEMO] Election body schedules fictional bypoll in Demo Constituency (PTI)","original_language":"en","published_at":"2026-12-05T09:54:59.950Z","event_at":null,"updated_at":"2026-12-05T12:04:59.973Z","source":{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/59f4b97aff","author":"PTI"},"verification_status":"unverified_single_source","related_sources":[{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/a533633244","author":"PTI","headline":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","published_at":"2026-12-05T09:59:59.950Z","independent_group":"wire:PTI"}],"entities":{"people":[],"parties":[],"organizations":["Demo Election Body"],"locations":["Demo Constituency"]},"states":["Demo State"],"topics":["elections"],"urgency":"routine","sentiment":"neutral","key_points":[],"why_it_matters":"Shows that two outlets carrying the same wire copy count as one source.","caveat":"Multiple outlets carry the same PTI wire report; this is not independent corroboration.","revision":1,"is_demo":true,"ai_generated":true}],
+  revisions: {"20261205-demo-fictional-coalition-talks-announced-between-e918d2":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:04:59.975Z","headline_en":"[DEMO] Fictional coalition talks announced between Demo Party A and Demo Party C","verification_status":"corroborated","status":"published"}],"20261205-demo-protest-fictional-demo-town-tension-2ce646":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:04:59.974Z","headline_en":"[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet","verification_status":"unverified_single_source","status":"published"}],"20261205-demo-demo-state-assembly-passes-fictional-9f4b17":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:04:59.958Z","headline_en":"[DEMO] Demo State assembly passes fictional Model Water Sharing Bill","verification_status":"corroborated","status":"published"}],"20261205-demo-demo-party-names-state-unit-2548df":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:04:59.960Z","headline_en":"[DEMO] Demo Party B names new state unit chief, says party statement","verification_status":"unverified_single_source","status":"published"}],"20261205-demo-election-body-schedules-fictional-bypoll-bd9838":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:04:59.973Z","headline_en":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","verification_status":"unverified_single_source","status":"published"}]},
+  social: {"accounts":[{"platform":"x","handle":"INCIndia","x_user_id":"1153045459","name":"Indian National Congress","party":"INC"},{"platform":"x","handle":"AamAadmiParty","x_user_id":"711694309","name":"Aam Aadmi Party","party":"AAP"}],"posts":[]},
 };
 // ───────────────────────────────────────────────────────────────────────
 // Raisina Wire — public client (minimal single-column live page).
@@ -182,7 +193,77 @@ const DATA = {
     officially_confirmed: 'Officially confirmed — official record attached', disputed: 'Disputed — credible sources conflict',
   };
   const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
-  const FILTER_KEYS = ['q', 'sentiment'];
+  const FILTER_KEYS = ['q', 'sentiment', 'from', 'to'];
+  const KEEP_DAYS = 90;
+  const istDate = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
+  const istTime = (iso) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+
+  // ── Minimal .xlsx writer (no libraries): one sheet, bold frozen header, filters, wrapped text. ──
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(); const parts = []; const central = []; let off = 0;
+    for (const [name, text] of files) {
+      const nb = enc.encode(name), db = enc.encode(text), crc = crc32(db);
+      const lh = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, 0, 2], [12, 0x21, 2], [14, crc, 4], [18, db.length, 4], [22, db.length, 4], [26, nb.length, 2], [28, 0, 2]]
+        .forEach(([o, v, s]) => (s === 4 ? lh.setUint32(o, v, true) : lh.setUint16(o, v, true)));
+      const ch = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, 0, 2], [14, 0x21, 2], [16, crc, 4], [20, db.length, 4], [24, db.length, 4], [28, nb.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]]
+        .forEach(([o, v, s]) => (s === 4 ? ch.setUint32(o, v, true) : ch.setUint16(o, v, true)));
+      parts.push(new Uint8Array(lh.buffer), nb, db); central.push(new Uint8Array(ch.buffer), nb);
+      off += 30 + nb.length + db.length;
+    }
+    const csize = central.reduce((a, b) => a + b.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, csize, 4], [16, off, 4], [20, 0, 2]]
+      .forEach(([o, v, s]) => (s === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true)));
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  const xesc = (v) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').slice(0, 32000);
+  const colName = (i) => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
+  function xlsx(headers, rows, widths, linkCol) {
+    const cell = (v, r, c, style) => {
+      const ref = `${colName(c)}${r}`;
+      if (c === linkCol && v) return `<c r="${ref}" t="str" s="3"><f>HYPERLINK("${xesc(v).replace(/&quot;/g, '""')}","Open")</f><v>Open</v></c>`;
+      return `<c r="${ref}" t="inlineStr" s="${style}"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+    };
+    const sheetRows = [`<row r="1">${headers.map((v, c) => cell(v, 1, c, 1)).join('')}</row>`,
+      ...rows.map((row, i) => `<row r="${i + 2}">${row.map((v, c) => cell(v, i + 2, c, 2)).join('')}</row>`)].join('');
+    const last = `${colName(headers.length - 1)}${rows.length + 1}`;
+    const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${last}"/></worksheet>`;
+    return zip([
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Raisina Wire" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF1F3A68"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3A68"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"><alignment vertical="center" wrapText="1"/></xf><xf applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf fontId="2" applyFont="1" applyAlignment="1"><alignment vertical="top"/></xf></cellXfs></styleSheet>'],
+      ['xl/worksheets/sheet1.xml', sheet],
+    ]);
+  }
+  const VER_TEXT = { official_confirmation: 'Official confirmation', corroborated: 'Corroborated', single_source: 'Single source', unverified_single_source: 'Single source', disputed: 'Disputed', needs_review: 'Under review' };
+  function downloadExcel(flashes) {
+    const when = (f) => f.published_at || f.updated_at;
+    const list = [...flashes].sort((a, b) => (Date.parse(when(b)) || 0) - (Date.parse(when(a)) || 0));
+    const headers = ['Date (IST)', 'Time (IST)', 'Headline', 'Summary', 'Key points', 'Publisher', 'Author', 'Also reported by', 'Verification', 'Sentiment', 'Urgency', 'Topics', 'States', 'Parties', 'People', 'Original headline', 'Language', 'Link'];
+    const rows = list.map((f) => [
+      when(f) ? istDate(new Date(when(f))) : '', when(f) ? istTime(when(f)) : '', f.headline_en, f.summary_en,
+      (f.key_points || []).map((k) => `• ${k}`).join('\n'), f.source?.name, f.source?.author || '',
+      (f.related_sources || []).map((s) => s.name).filter((v, i, a) => a.indexOf(v) === i).join(', '),
+      VER_TEXT[f.verification_status] || f.verification_status || '', f.sentiment || 'neutral', f.urgency || '',
+      (f.topics || []).map((t) => t.replace(/_/g, ' ')).join(', '), (f.states || []).join(', '), (f.entities?.parties || []).join(', '),
+      (f.entities?.people || []).join(', '), f.original_headline !== f.headline_en ? f.original_headline : '', f.original_language || '', f.source?.url || '',
+    ]);
+    const blob = xlsx(headers, rows, [11, 8, 50, 60, 70, 22, 20, 28, 16, 11, 11, 24, 18, 18, 28, 40, 9, 9], headers.length - 1);
+    const from = state.filters.from || (list.length ? istDate(new Date(when(list[list.length - 1]))) : istDate(new Date()));
+    const to = state.filters.to || (list.length ? istDate(new Date(when(list[0]))) : istDate(new Date()));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Raisina-Wire_${from === to ? from : `${from}_to_${to}`}.xlsx`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
   const SENT_LABEL = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' };
 
   function h(tag, attrs, ...kids) {
@@ -230,13 +311,36 @@ const DATA = {
 
   // ── Data: live server when CONFIG.API_BASE is set; otherwise the embedded preview snapshot. ──
   const SECTION_URG = { breaking: ['breaking', 'developing'] };
-  function localApi(path) {
+  // Day archive (static mode): archive/YYYY-MM-DD.json, fetched only for the dates asked for.
+  const ARCHIVE = { index: null, days: new Map() };
+  async function ensureArchive(from, to) {
+    if (!CONFIG.ARCHIVE_URL) return [];
+    if (!ARCHIVE.index || Date.now() - ARCHIVE.index.at > 120_000) {
+      const r = await fetch(CONFIG.ARCHIVE_URL + 'index.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('archive HTTP ' + r.status);
+      ARCHIVE.index = { at: Date.now(), days: (await r.json()).days || {} };
+    }
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const want = Object.keys(ARCHIVE.index.days).filter((d) => (!from || d >= from) && (!to || d <= to));
+    await Promise.all(want.filter((d) => !ARCHIVE.days.has(d) || d >= today).map(async (d) => {
+      const r = await fetch(CONFIG.ARCHIVE_URL + d + '.json' + (d >= today ? '?t=' + Date.now() : ''), d >= today ? { cache: 'no-store' } : {});
+      if (r.ok) ARCHIVE.days.set(d, (await r.json()).flashes || []);
+    }));
+    // Today's stories: the live data.json is fresher than the archive copy.
+    const seen = new Set();
+    const out = [];
+    for (const f of [...(DATA.flashes || []), ...want.flatMap((d) => ARCHIVE.days.get(d) || [])]) {
+      if (seen.has(f.event_key)) continue; seen.add(f.event_key); out.push(f);
+    }
+    return out;
+  }
+  function localApi(path, pool) {
     const u = new URL(path, 'https://local.invalid');
     const p = u.searchParams;
     const m = u.pathname.match(/^\/api\/flashes\/(.+)$/);
     if (m) {
       const key = decodeURIComponent(m[1]);
-      const f = DATA.flashes.find((x) => x.event_key === key);
+      const f = DATA.flashes.find((x) => x.event_key === key) || [...ARCHIVE.days.values()].flat().find((x) => x.event_key === key);
       if (!f) throw new Error('Not found');
       return { flash: f, revisions: DATA.revisions[key] || [] };
     }
@@ -275,7 +379,7 @@ const DATA = {
       }
       return c;
     }
-    const all = DATA.flashes.filter((x) => match(x));
+    const all = (pool || DATA.flashes).filter((x) => match(x));
     return { schema_version: '1.0', processed_at: new Date().toISOString(), stale: false, flashes: all, next_cursor: null };
   }
   let lastLoad = 0;
@@ -321,7 +425,13 @@ const DATA = {
   }
   async function api(path) {
     if (CONFIG.API_BASE) return apiRemote(path);
-    if (CONFIG.DATA_URL) { await ensureData(false); if (path.startsWith('/api/status')) return staticStatus(); }
+    if (CONFIG.DATA_URL) {
+      await ensureData(false);
+      if (path.startsWith('/api/status')) return staticStatus();
+      const q = new URL(path, 'https://local.invalid');
+      if (q.pathname === '/api/flashes' && (q.searchParams.get('from') || q.searchParams.get('to')))
+        return localApi(path, await ensureArchive(q.searchParams.get('from'), q.searchParams.get('to')));
+    }
     return localApi(path);
   }
 
@@ -418,6 +528,7 @@ const DATA = {
         h('p', { class: 'meta' },
           f.urgency !== 'routine' ? h('span', { class: `urg ${f.urgency}` }, f.urgency === 'breaking' ? 'Breaking' : 'Developing') : null,
           h('span', {}, f.source.name + (f.related_sources.length ? ` +${f.related_sources.length}` : '')),
+          f.source.author ? h('span', { class: 'byline' }, `By ${f.source.author}`) : null,
           f.verification_status !== 'unverified_single_source' ? h('span', { class: `ver v-${f.verification_status}`, title: VER_LONG[f.verification_status] }, VER_LABEL[f.verification_status]) : null,
           f.published_at ? h('span', {}, ago(f.published_at)) : h('span', {}, 'time unknown'),
           f.is_demo ? h('span', { class: 'demo', title: 'Fictional sample data, not news' }, 'Demo') : null,
@@ -439,6 +550,7 @@ const DATA = {
       state.view === 'social' ? null : h('div', { class: 'searchline' },
         h('input', { type: 'search', 'aria-label': 'Search', placeholder: 'Search political news', value: state.filters.q || '', maxlength: '100',
           oninput: (e) => { clearTimeout(t); t = setTimeout(() => setFilter('q', e.target.value.trim()), 350); } })),
+      state.view === 'social' ? null : dateControls(),
       h('div', { class: 'bar' },
         h('div', { class: 'seg views', role: 'group', 'aria-label': 'View' },
           h('button', { type: 'button', 'aria-pressed': String(state.view === 'all'), onclick: () => { state.view = 'all'; render(); } }, 'News'),
@@ -446,6 +558,36 @@ const DATA = {
         state.view === 'social' ? null : h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Sentiment'),
           seg('sentiment', state.filters.sentiment, [['', 'All'], ['positive', 'Positive'], ['neutral', 'Neutral'], ['negative', 'Negative']]))),
     );
+  }
+  function dateControls() {
+    const today = istDate(new Date());
+    const min = istDate(new Date(Date.now() - (KEEP_DAYS - 1) * 86400_000));
+    const f = state.filters;
+    const setRange = (from, to) => {
+      if (from && to && from > to) [from, to] = [to, from];
+      for (const [k, v] of [['from', from], ['to', to]]) { if (v) state.filters[k] = v; else delete state.filters[k]; }
+      render();
+    };
+    const input = (k, label) => h('label', { class: 'date' }, h('span', { class: 'lbl' }, label),
+      h('input', { type: 'date', min, max: today, value: f[k] || '', 'aria-label': `${label} date`,
+        onchange: (e) => { const v = e.target.value; if (k === 'from') setRange(v, f.to || (v ? today : '')); else setRange(f.from || v, v); } }));
+    const busy = { v: false };
+    return h('div', { class: 'dates' },
+      input('from', 'From'), input('to', 'To'),
+      f.from || f.to ? h('button', { type: 'button', class: 'text', onclick: () => setRange('', '') }, 'Clear dates') : null,
+      h('button', { type: 'button', class: 'dl', title: 'Download the stories shown (with the current dates, search and sentiment) as an Excel file',
+        onclick: async (e) => {
+          if (busy.v) return; busy.v = true; const b = e.currentTarget; const txt = b.textContent; b.textContent = 'Preparing…';
+          try { downloadExcel(await allMatching()); } catch (err) { alert(`Download failed: ${err.message}`); } finally { busy.v = false; b.textContent = txt; }
+        } }, 'Download Excel'));
+  }
+  async function allMatching() {
+    let out = [...state.flashes]; let cursor = state.cursor; let guard = 0;
+    while (cursor && guard++ < 100) {
+      const r = await api(`/api/flashes?${queryString({ limit: 100, before: cursor })}`);
+      out = out.concat(r.flashes); cursor = r.next_cursor;
+    }
+    return out;
   }
   function setFilter(k, v) {
     if (v) state.filters[k] = v; else delete state.filters[k];

@@ -64,13 +64,36 @@ rep("state.mode === 'offline' ? 'Offline' : 'Connecting';", "state.mode === 'off
 const local = `
   // ── Data: live server when CONFIG.API_BASE is set; otherwise the embedded preview snapshot. ──
   const SECTION_URG = { breaking: ['breaking', 'developing'] };
-  function localApi(path) {
+  // Day archive (static mode): archive/YYYY-MM-DD.json, fetched only for the dates asked for.
+  const ARCHIVE = { index: null, days: new Map() };
+  async function ensureArchive(from, to) {
+    if (!CONFIG.ARCHIVE_URL) return [];
+    if (!ARCHIVE.index || Date.now() - ARCHIVE.index.at > 120_000) {
+      const r = await fetch(CONFIG.ARCHIVE_URL + 'index.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('archive HTTP ' + r.status);
+      ARCHIVE.index = { at: Date.now(), days: (await r.json()).days || {} };
+    }
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const want = Object.keys(ARCHIVE.index.days).filter((d) => (!from || d >= from) && (!to || d <= to));
+    await Promise.all(want.filter((d) => !ARCHIVE.days.has(d) || d >= today).map(async (d) => {
+      const r = await fetch(CONFIG.ARCHIVE_URL + d + '.json' + (d >= today ? '?t=' + Date.now() : ''), d >= today ? { cache: 'no-store' } : {});
+      if (r.ok) ARCHIVE.days.set(d, (await r.json()).flashes || []);
+    }));
+    // Today's stories: the live data.json is fresher than the archive copy.
+    const seen = new Set();
+    const out = [];
+    for (const f of [...(DATA.flashes || []), ...want.flatMap((d) => ARCHIVE.days.get(d) || [])]) {
+      if (seen.has(f.event_key)) continue; seen.add(f.event_key); out.push(f);
+    }
+    return out;
+  }
+  function localApi(path, pool) {
     const u = new URL(path, 'https://local.invalid');
     const p = u.searchParams;
     const m = u.pathname.match(/^\\/api\\/flashes\\/(.+)$/);
     if (m) {
       const key = decodeURIComponent(m[1]);
-      const f = DATA.flashes.find((x) => x.event_key === key);
+      const f = DATA.flashes.find((x) => x.event_key === key) || [...ARCHIVE.days.values()].flat().find((x) => x.event_key === key);
       if (!f) throw new Error('Not found');
       return { flash: f, revisions: DATA.revisions[key] || [] };
     }
@@ -109,7 +132,7 @@ const local = `
       }
       return c;
     }
-    const all = DATA.flashes.filter((x) => match(x));
+    const all = (pool || DATA.flashes).filter((x) => match(x));
     return { schema_version: '1.0', processed_at: new Date().toISOString(), stale: false, flashes: all, next_cursor: null };
   }
   let lastLoad = 0;
@@ -155,7 +178,13 @@ const local = `
   }
   async function api(path) {
     if (CONFIG.API_BASE) return apiRemote(path);
-    if (CONFIG.DATA_URL) { await ensureData(false); if (path.startsWith('/api/status')) return staticStatus(); }
+    if (CONFIG.DATA_URL) {
+      await ensureData(false);
+      if (path.startsWith('/api/status')) return staticStatus();
+      const q = new URL(path, 'https://local.invalid');
+      if (q.pathname === '/api/flashes' && (q.searchParams.get('from') || q.searchParams.get('to')))
+        return localApi(path, await ensureArchive(q.searchParams.get('from'), q.searchParams.get('to')));
+    }
     return localApi(path);
   }
 `;
@@ -218,7 +247,8 @@ ${staticDir ? '<script>if ("serviceWorker" in navigator) addEventListener("load"
 // ───────────────────────── SETTINGS (edit me) ─────────────────────────
 const CONFIG = {
   API_BASE: '',             // live server mode: e.g. 'https://flash.example.in' (realtime stream)
-  DATA_URL: ${staticDir ? "'data.json'" : "''"},             // static mode: JSON published by the scheduled worker (e.g. GitHub Pages)
+  DATA_URL: ${staticDir ? "'data.json'" : "''"},
+  ARCHIVE_URL: ${staticDir ? "'archive/'" : "''"},          // static mode: one JSON file per IST day, last 90 days             // static mode: JSON published by the scheduled worker (e.g. GitHub Pages)
   VERSION_URL: 'version.json', // static mode: small file checked every CHECK_EVERY_SECONDS; data.json is fetched only on change
   CHECK_EVERY_SECONDS: 15,
   STALE_AFTER_MINUTES: 30,  // static mode: show "Stale data" if the data is older than this
