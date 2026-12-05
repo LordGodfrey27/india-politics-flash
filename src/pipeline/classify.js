@@ -189,7 +189,7 @@ export function heuristicUrgency(title) {
   return /\b(breaking|just in|live updates?)\b|ब्रेकिंग|बड़ी खबर|பிரேக்கிங்|ব্রেকিং/i.test(String(title)) ? 'breaking' : 'routine';
 }
 
-const LANG_NAMES = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
+const LANG_NAMES = { kn: 'Kannada', ml: 'Malayalam', gu: 'Gujarati', te: 'Telugu', mr: 'Marathi', or: 'Odia', pa: 'Punjabi', ur: 'Urdu', as: 'Assamese', en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
 export const languageName = (l) => LANG_NAMES[l] || l;
 
 /** Fallback enrichment (no LLM): headline-and-link only, honest about missing translation. */

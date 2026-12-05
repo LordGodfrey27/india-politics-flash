@@ -1,7 +1,7 @@
 // Load, validate and sync the canonical source catalog (config/india-news-rss.json).
 import fs from 'node:fs';
 
-const LANGS = ['en', 'hi', 'ta', 'bn'];
+const LANGS = ['en', 'hi', 'ta', 'bn', 'kn', 'ml', 'gu', 'te', 'mr', 'or', 'pa', 'ur', 'as'];
 const TIERS = ['high', 'medium', 'fallback'];
 
 // Ownership groups: outlets under one owner are NOT independent of each other for corroboration.
@@ -17,6 +17,7 @@ const OWNERSHIP_GROUPS = {
   'indiatvnews.com': 'india-tv', 'indiatv.in': 'india-tv',
   'thewire.in': 'thewire', 'aajtak.in': 'india-today-group', 'theweek.in': 'manorama-group', 'onmanorama.com': 'manorama-group',
   'tribuneindia.com': 'tribune', 'nationalheraldindia.com': 'national-herald',
+  'navjivanindia.com': 'national-herald', 'manoramaonline.com': 'manorama-group', 'divyabhaskar.co.in': 'bhaskar.com', 'prajavani.net': 'deccanherald.com',
   'pib.gov.in': 'govt-of-india', 'newsonair.gov.in': 'prasar-bharati', 'ddnews.gov.in': 'prasar-bharati',
 };
 const ID_PUBLISHER_OVERRIDES = { 'ndtv-feedburner': 'ndtv.com' };

@@ -13,7 +13,7 @@
     unverified_single_source: 'Unverified — single independent source', corroborated: 'Corroborated — two or more independent sources',
     officially_confirmed: 'Officially confirmed — official record attached', disputed: 'Disputed — credible sources conflict',
   };
-  const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
+  const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali', kn: 'Kannada', ml: 'Malayalam', gu: 'Gujarati', te: 'Telugu', mr: 'Marathi', or: 'Odia', pa: 'Punjabi', ur: 'Urdu', as: 'Assamese' };
   const VIEWS = [['all', 'News'], ['social', 'Social'], ['briefing', 'Briefing'], ['trends', 'Trends']];
   const VIEW_LOADERS = {};
   const FILTER_KEYS = ['q', 'sentiment', 'from', 'to', 'watch'];

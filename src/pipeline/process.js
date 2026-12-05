@@ -11,7 +11,7 @@ import { readArticle } from './article.js';
 /** Bump when the summary style changes, so recent stories are re-summarised by the backfill. */
 export const KP_VERSION = 3;
 
-export const LLM_RELEVANCE_THRESHOLD = 0.6;
+export const LLM_RELEVANCE_THRESHOLD = 0.7;
 export const FALLBACK_RELEVANCE_THRESHOLD = 0.3;
 
 export async function enrichArticle(article, feed, llm, { cfg = {}, db = null } = {}) {
@@ -63,7 +63,8 @@ export async function processArticle(db, articleId, { llm, cfg = {}, reenrich = 
   }
 
   // India scope (cheap, before spending model tokens): headline + teaser must show an Indian political signal.
-  if (!reenrich && !isIndiaRelated(`${a.title} ${a.description || ''}`)) {
+  // (Keyword signals exist for en/hi/ta/bn; other Indian languages are judged by the model, which scores non-Indian politics < 0.1.)
+  if (!reenrich && ['en', 'hi', 'ta', 'bn'].includes(a.language) && !isIndiaRelated(`${a.title} ${a.description || ''}`)) {
     db.run("UPDATE raw_article SET enrich_status='irrelevant', relevance=0 WHERE id=?", a.id);
     return { outcome: 'not_india' };
   }
