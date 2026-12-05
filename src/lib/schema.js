@@ -54,7 +54,7 @@ export const TOPICS = ['elections', 'parliament_government', 'parties_leaders', 
   'protests', 'international', 'policy_economy', 'security', 'other_politics'];
 export const URGENCY = ['breaking', 'developing', 'routine'];
 export const VERIFICATION = ['unverified_single_source', 'corroborated', 'officially_confirmed', 'disputed'];
-export const FLASH_STATUS = ['published', 'held_for_review', 'retracted', 'out_of_scope'];
+export const FLASH_STATUS = ['published', 'held_for_review', 'retracted', 'out_of_scope', 'merged'];
 export const SENTIMENT = ['positive', 'neutral', 'negative'];
 
 const str = (max, extra = {}) => ({ type: 'string', maxLength: max, ...extra });

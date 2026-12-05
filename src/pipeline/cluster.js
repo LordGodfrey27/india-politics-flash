@@ -57,14 +57,70 @@ export function independenceGroup(db, eventId, article, enr) {
   return { group: article.publisher, isWire: false };
 }
 
+// ── Late or differently-worded reports of an earlier story ──
+// Headline-word matching misses paraphrases ("PM to visit Tamil Nadu" vs "BJP plans kolams for PM's visit"), so when it
+// finds nothing, recent stories that share people/parties/places are shown to the model, which decides whether the new
+// report covers the same development. If so the outlet is added to that story instead of starting a new one.
+export const LATE_WINDOW_HOURS = 72;
+const SAME_EVENT_SCHEMA = { type: 'object', additionalProperties: false, required: ['match'],
+  properties: { match: { type: 'integer', minimum: 1, maximum: 8, nullable: true } } };
+const SAME_EVENT_SYSTEM = `You match Indian political news reports to stories already on a news wire.
+You get ONE new report and up to 8 numbered existing stories. Answer which existing story the new report covers.
+It is the SAME story when the report is mainly about the same specific development: the same incident, announcement, visit, statement, decision, vote, ruling or campaign — even if published later, worded differently, in another language, or adding minor details.
+It is NOT the same story when it merely involves the same people, party, place or topic, or reports a clearly new development (a different event, a new decision, a separate statement on another matter).
+Reply with ONLY {"match": <number of the existing story>} or {"match": null}.`;
+
+export function lateCandidates(db, article, enr, { limit = 8 } = {}) {
+  const pubAt = article.published_at || article.fetched_at;
+  const since = new Date(new Date(pubAt).getTime() - LATE_WINDOW_HOURS * 3600_000).toISOString();
+  const mine = entityKeys(enr.entities);
+  const mt = matchTokens(enr);
+  const rows = db.all(`SELECT e.id, e.match_tokens, e.entities_json, f.payload_json FROM news_event e JOIN flash f ON f.event_id = e.id
+      WHERE e.last_article_at >= ? AND e.is_demo = ? AND f.status = 'published'`, since, article.is_demo ? 1 : 0);
+  const out = [];
+  for (const r of rows) {
+    const ee = JSON.parse(r.entities_json);
+    const shared = ee.filter((x) => mine.has(x)).length;
+    const tok = jaccard(mt, JSON.parse(r.match_tokens));
+    if (shared === 0 && tok < 0.12) continue;
+    out.push({ id: r.id, rank: shared + tok * 4, flash: JSON.parse(r.payload_json) });
+  }
+  return out.sort((a, b) => b.rank - a.rank).slice(0, limit);
+}
+
+/** Ask the model whether a report with no headline match is a (late) report of a recent story. Returns event id or null. */
+export function headlineMatch(db, article, enr) {
+  const pubAt = article.published_at || article.fetched_at;
+  const since = new Date(new Date(pubAt).getTime() - WINDOW_HOURS * 3600_000).toISOString();
+  const cands = db.all('SELECT id, match_tokens, entities_json FROM news_event WHERE last_article_at >= ? AND is_demo = ?', since, article.is_demo ? 1 : 0);
+  return cands.some((c) => eventScore(enr, JSON.parse(c.match_tokens), JSON.parse(c.entities_json)) >= MATCH_THRESHOLD);
+}
+
+export async function matchLateReport(db, article, enr, llm, candidates = null) {
+  if (!llm?.available) return null;
+  const cands = candidates || lateCandidates(db, article, enr);
+  if (!cands.length) return null;
+  const when = (iso) => (iso ? new Date(iso).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'time unknown');
+  const user = `NEW REPORT (${when(article.published_at)}): ${enr.headline_en}\n${enr.summary_en}\n\nEXISTING STORIES:\n`
+    + cands.map((c, i) => `${i + 1}. (${when(c.flash.published_at)}) ${c.flash.headline_en} — ${c.flash.summary_en}`).join('\n');
+  try {
+    const { value } = await llm.structured({ purpose: 'match_event', system: SAME_EVENT_SYSTEM, user, schema: SAME_EVENT_SCHEMA, maxTokens: 60, ref: `article:${article.id}` });
+    return value.match ? cands[value.match - 1]?.id ?? null : null;
+  } catch { return null; }
+}
+
 /** Attach the article to a matching recent event or create a new one. Returns event id. */
-export function assignEvent(db, article, enr) {
+export function assignEvent(db, article, enr, { forceEventId = null } = {}) {
   const now = new Date().toISOString();
   const pubAt = article.published_at || article.fetched_at;
   const since = new Date(new Date(pubAt).getTime() - WINDOW_HOURS * 3600_000).toISOString();
   const cands = db.all('SELECT id, match_tokens, entities_json FROM news_event WHERE last_article_at >= ? AND is_demo = ?', since, article.is_demo ? 1 : 0);
   let best = null;
-  for (const c of cands) {
+  if (forceEventId) {
+    const row = db.get('SELECT id, match_tokens, entities_json FROM news_event WHERE id = ?', forceEventId);
+    if (row) best = { id: row.id, score: 1, row, late: true };
+  }
+  if (!best) for (const c of cands) {
     const score = eventScore(enr, JSON.parse(c.match_tokens), JSON.parse(c.entities_json));
     if (score >= MATCH_THRESHOLD && (!best || score > best.score)) best = { id: c.id, score, row: c };
   }
@@ -86,6 +142,6 @@ export function assignEvent(db, article, enr) {
     db.run('INSERT OR IGNORE INTO event_source(event_id, article_id, independent_group, is_wire, added_at) VALUES (?,?,?,?,?)',
       eventId, article.id, g.group, g.isWire ? 1 : 0, now);
     db.run('UPDATE raw_article SET event_id=? WHERE id=?', eventId, article.id);
-    return { eventId, matched: !!best, score: best?.score ?? null };
+    return { eventId, matched: !!best, score: best?.score ?? null, late: !!best?.late };
   });
 }

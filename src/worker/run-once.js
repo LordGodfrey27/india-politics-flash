@@ -9,7 +9,7 @@ import { openDb } from '../db/index.js';
 import { loadCatalog, syncCatalog, isFeedEnabled } from '../pipeline/catalog.js';
 import { createLlm, describeKey } from '../pipeline/llm.js';
 import { createWorker } from './index.js';
-import { sweepOutOfScope } from '../pipeline/flash.js';
+import { sweepOutOfScope, mergeLateDuplicates } from '../pipeline/flash.js';
 import { processArticle, KP_VERSION } from '../pipeline/process.js';
 import { writeArchive, ARCHIVE_DAYS } from './archive.js';
 import { runBriefing } from './briefing.js';
@@ -83,6 +83,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   worker.maintenance();
   await worker.drain(); // any re-enrichment queued by maintenance
   const outOfScope = sweepOutOfScope(db);
+  const lateMerged = await mergeLateDuplicates(db, llm);
   // Backfill: give a few recent headline-only stories an AI summary each pass (keeps within free-tier quotas).
   const summarised = await backfillSummaries(db, llm, config, Number(process.env.SUMMARY_BACKFILL_PER_RUN || 4));
   // Social media refreshes every SOCIAL_REFRESH_MINUTES (default 15), independent of the 5-minute news cycle.
@@ -115,7 +116,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         console.log(`::notice title=Summary sample::new-style summaries=${read.n} (article text used=${read.t || 0}, bylines=${read.au || 0}) | ${clean(pl.headline_en || '')} | by ${clean(ex.author || 'n/a')} | sentiment=${pl.sentiment} | ${clean((pl.key_points || []).join(' // '))}`);
       }
     }
-    console.log(`::notice title=Worker pass::LLM configured=${llm.status().configured ? 'yes' : 'NO (no GEMINI_API_KEY / GROQ_API_KEY / LLM_API_KEY)'} providers=${llm.model} gemini_key=${describeKey(config.geminiApiKey)} xai_key=${describeKey(config.xaiApiKey)} anthropic_key=${describeKey(config.llmApiKey)}; model calls ok=${mc.ok}/${mc.n}${lastErr ? `; last LLM error: ${clean(lastErr.error)}` : ''}${okModel ? `; answered_by=${okModel.provider}:${okModel.model}` : ''}; summaries_backfilled=${summarised}; out_of_scope_hidden=${outOfScope}; new articles by outcome=${clean(JSON.stringify(arts))}`);
+    console.log(`::notice title=Worker pass::LLM configured=${llm.status().configured ? 'yes' : 'NO (no GEMINI_API_KEY / GROQ_API_KEY / LLM_API_KEY)'} providers=${llm.model} gemini_key=${describeKey(config.geminiApiKey)} xai_key=${describeKey(config.xaiApiKey)} anthropic_key=${describeKey(config.llmApiKey)}; model calls ok=${mc.ok}/${mc.n}${lastErr ? `; last LLM error: ${clean(lastErr.error)}` : ''}${okModel ? `; answered_by=${okModel.provider}:${okModel.model}` : ''}; summaries_backfilled=${summarised}; out_of_scope_hidden=${outOfScope}; late_duplicates_merged=${lateMerged}; new articles by outcome=${clean(JSON.stringify(arts))}`);
     for (const f of db.all("SELECT id, consecutive_failures, last_error, disabled_reason FROM feed_source WHERE id NOT LIKE 'demo-%' AND (consecutive_failures > 0 OR disabled_reason IS NOT NULL) AND is_fallback = 0")) {
       console.log(`::warning title=Feed ${f.id}::${clean(f.disabled_reason || `${f.consecutive_failures} consecutive failures: ${f.last_error}`)}`);
     }

@@ -2,7 +2,7 @@
 import { heuristicRelevance, fallbackEnrichment, detectWireAgency, isIndiaRelated } from './classify.js';
 import { ENRICH_SCHEMA } from '../lib/schema.js';
 import { ENRICH_SYSTEM, LlmUnavailable } from './llm.js';
-import { assignEvent } from './cluster.js';
+import { assignEvent, headlineMatch, matchLateReport } from './cluster.js';
 import { buildFlash } from './flash.js';
 import { logger } from '../lib/logger.js';
 import { languageName } from './classify.js';
@@ -79,7 +79,8 @@ export async function processArticle(db, articleId, { llm, cfg = {}, reenrich = 
   let eventId = a.event_id;
   if (!eventId) {
     const fresh = db.get('SELECT * FROM raw_article WHERE id = ?', a.id);
-    ({ eventId } = assignEvent(db, fresh, enr));
+    const late = headlineMatch(db, fresh, enr) ? null : await matchLateReport(db, fresh, enr, mode === 'done' ? llm : null);
+    ({ eventId } = assignEvent(db, fresh, enr, { forceEventId: late }));
   }
   const flash = await buildFlash(db, eventId, { llm, cfg, reason: reenrich ? 're_enriched' : 'new_source' });
   return { outcome: mode, eventId, flash };

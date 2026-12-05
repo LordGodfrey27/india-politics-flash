@@ -90,14 +90,55 @@ export function sweepOutOfScope(db, days = 7) {
   return n;
 }
 
+/**
+ * One-time cleanup for stories published before late-report matching existed: a story whose reports all came after an
+ * earlier story about the same development is folded into that earlier story (its outlets become "+N" there).
+ * Bounded per run to protect the model quota; each story is checked once.
+ */
+export async function mergeLateDuplicates(db, llm, { limit = 4, since = '2026-12-05T00:00:00.000Z', before = '2026-12-05T15:00:00.000Z' } = {}) {
+  if (!llm?.available) return 0;
+  const { lateCandidates, matchLateReport } = await import('./cluster.js');
+  const rows = db.all(`SELECT f.id, f.event_id, f.payload_json, e.first_seen_at FROM flash f JOIN news_event e ON e.id = f.event_id
+      WHERE f.status = 'published' AND f.is_demo = 0 AND e.created_at >= ? AND e.created_at < ?
+        AND NOT EXISTS (SELECT 1 FROM meta m WHERE m.k = 'late_checked:' || f.event_id)
+      ORDER BY f.sort_at DESC LIMIT 40`, since, before);
+  let merged = 0, asked = 0;
+  for (const r of rows) {
+    if (asked >= limit || !llm.available) break;
+    db.run("INSERT OR REPLACE INTO meta(k, v) VALUES ('late_checked:' || ?, ?)", r.event_id, new Date().toISOString());
+    const p = JSON.parse(r.payload_json);
+    const art = db.get('SELECT a.* FROM raw_article a JOIN event_source es ON es.article_id = a.id WHERE es.event_id = ? ORDER BY a.published_at LIMIT 1', r.event_id);
+    if (!art?.enrichment_json) continue;
+    const enr = JSON.parse(art.enrichment_json);
+    const older = lateCandidates(db, art, enr).filter((c) => c.id !== r.event_id && String(c.flash.published_at || '') < String(p.published_at || '~'));
+    if (!older.length) continue;
+    asked++;
+    const into = await matchLateReport(db, art, enr, llm, older);
+    if (!into) continue;
+    db.tx(() => {
+      db.run('UPDATE OR IGNORE event_source SET event_id = ? WHERE event_id = ?', into, r.event_id);
+      db.run('UPDATE raw_article SET event_id = ? WHERE event_id = ?', into, r.event_id);
+      const payload = { ...p, status: 'merged', revision: (p.revision || 1) + 1, updated_at: new Date().toISOString() };
+      db.run('UPDATE flash SET status=?, current_revision=?, payload_json=?, updated_at=?, seq=? WHERE id=?', 'merged', payload.revision, JSON.stringify(payload), payload.updated_at, nextSeq(db), r.id);
+      db.run('INSERT INTO flash_revision(flash_id, revision, payload_json, reason, actor, created_at) VALUES (?,?,?,?,?,?)',
+        r.id, payload.revision, JSON.stringify(payload), `merged: later report of event ${into}`, 'agent', payload.updated_at);
+    });
+    await buildFlash(db, into, { llm, reason: 'late_report_merged' });
+    merged++;
+  }
+  return merged;
+}
+
 export async function buildFlash(db, eventId, { llm = null, cfg = {}, reason = 'pipeline_update', actor = 'agent' } = {}) {
   const event = db.get('SELECT * FROM news_event WHERE id = ?', eventId);
   if (!event) return { flashId: null, changed: false };
   const sources = eventSources(db, eventId);
   if (!sources.length) return { flashId: null, changed: false };
 
-  const primary = [...sources].sort((a, b) => (TIER_RANK[a.feed_tier] ?? 3) - (TIER_RANK[b.feed_tier] ?? 3)
-    || String(a.published_at || a.fetched_at).localeCompare(String(b.published_at || b.fetched_at)))[0];
+  // The story is shown under the outlet that reported it FIRST, at that time; later reports (however prominent the
+  // outlet) join it as "+N" and never move it to the top of the wire.
+  const primary = [...sources].sort((a, b) => String(a.published_at || a.fetched_at).localeCompare(String(b.published_at || b.fetched_at))
+    || (TIER_RANK[a.feed_tier] ?? 3) - (TIER_RANK[b.feed_tier] ?? 3))[0];
   const synth = await maybeSynthesize(db, event, sources, llm);
   const evidence = db.all('SELECT kind, url FROM claim_evidence WHERE event_id = ?', eventId);
   const sensitivity = {};
