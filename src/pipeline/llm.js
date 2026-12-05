@@ -89,6 +89,20 @@ async function timed(cfg, fn, ms) {
 }
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+/** Trim strings/arrays that exceed the schema's maxLength/maxItems (models overshoot slightly; retrying wastes quota). */
+export function clampToSchema(v, schema) {
+  if (!schema || v === null || v === undefined) return v;
+  if (schema.type === 'string' && typeof v === 'string' && schema.maxLength && v.length > schema.maxLength) {
+    const cut = v.slice(0, schema.maxLength - 1); const sp = cut.lastIndexOf(' ');
+    return `${sp > schema.maxLength * 0.6 ? cut.slice(0, sp) : cut}…`;
+  }
+  if (schema.type === 'array' && Array.isArray(v)) return (schema.maxItems ? v.slice(0, schema.maxItems) : v).map((x) => clampToSchema(x, schema.items));
+  if (schema.type === 'object' && v && typeof v === 'object' && schema.properties) {
+    for (const [k, sch] of Object.entries(schema.properties)) if (k in v) v[k] = clampToSchema(v[k], sch);
+  }
+  return v;
+}
+
 /** Pick the newest stable Flash-Lite (else Flash) text model this key can call. */
 export function pickGeminiModels(models) {
   const ok = models.filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
@@ -271,7 +285,7 @@ export function createLlm(db, cfg, transport) {
         }
         consecutiveFailures = 0;
         try {
-          const obj = extractJson(r.text);
+          const obj = clampToSchema(extractJson(r.text), schema);
           const errs = validate(schema, obj);
           if (errs.length) throw new LlmInvalidOutput(errs.slice(0, 5).join('; '));
           record(purpose, r.model || cfg.llmModel, r.inputTokens, r.outputTokens, true, null, ref, r);
