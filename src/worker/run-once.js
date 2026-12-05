@@ -41,13 +41,20 @@ export function exportSiteData(db, cfg = config) {
   };
 }
 
+/** Only stories first reported at/after this time are re-summarised (owner's choice: 5 Dec 2026, 1:30 pm IST onwards). */
+export function backfillSince(now = Date.now()) {
+  const floor = process.env.SUMMARY_BACKFILL_SINCE || '2026-12-05T08:00:00.000Z';
+  const recent = new Date(now - 1.5 * 86400_000).toISOString();
+  return recent > floor ? recent : floor;
+}
+
 export async function backfillSummaries(db, llm, cfg, limit) {
   if (!llm?.available || limit <= 0) return 0;
   // One report per story whose summary predates the current briefing style (or has none), newest stories first.
   const rows = db.all(`SELECT MIN(a.id) AS id FROM raw_article a JOIN flash f ON f.event_id = a.event_id
       WHERE a.enrich_status IN ('fallback','done') AND IFNULL(json_extract(a.enrichment_json, '$.kp_v'), 0) < ?
         AND f.status = 'published' AND f.is_demo = 0 AND f.sort_at >= ?
-      GROUP BY a.event_id ORDER BY MAX(f.sort_at) DESC LIMIT ?`, KP_VERSION, new Date(Date.now() - 1.5 * 86400_000).toISOString(), limit);
+      GROUP BY a.event_id ORDER BY MAX(f.sort_at) DESC LIMIT ?`, KP_VERSION, backfillSince(), limit);
   let n = 0;
   for (const r of rows) {
     if (!llm.available) break;
