@@ -109,7 +109,7 @@ export const SYNTH_SCHEMA = {
 
 const sourceRef = {
   type: 'object', additionalProperties: false, required: ['id', 'name', 'tier', 'url'],
-  properties: { id: str(80), name: str(200), tier: str(20), url: str(2000, { format: 'uri' }) },
+  properties: { id: str(80), name: str(200), tier: str(20), url: str(2000, { format: 'uri' }), author: str(120) },
 };
 
 /** Public output schema for a flash (the deliverable format). Publishing requires this to pass. */

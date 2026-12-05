@@ -65,6 +65,7 @@ export function getConfig() {
     staleAfterMinutes: num('STALE_AFTER_MINUTES', 30),
     workerHeartbeatMaxAgeSeconds: num('WORKER_HEARTBEAT_MAX_AGE_SECONDS', 90),
     workerConcurrency: num('WORKER_CONCURRENCY', 3),
+    readArticles: str('READ_ARTICLES', 'true') !== 'false',
     feedUserAgent: str('FEED_USER_AGENT', 'IndiaPoliticsFlashBot/1.0 (+contact: ops@example.com)'),
     feedMaxBytes: num('FEED_MAX_BYTES', 5 * 1024 * 1024),
     transientDisableAfter: num('FEED_TRANSIENT_DISABLE_AFTER', 10),

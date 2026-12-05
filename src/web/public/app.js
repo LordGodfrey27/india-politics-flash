@@ -152,6 +152,7 @@
         h('p', { class: 'meta' },
           f.urgency !== 'routine' ? h('span', { class: `urg ${f.urgency}` }, f.urgency === 'breaking' ? 'Breaking' : 'Developing') : null,
           h('span', {}, f.source.name + (f.related_sources.length ? ` +${f.related_sources.length}` : '')),
+          f.source.author ? h('span', { class: 'byline' }, `By ${f.source.author}`) : null,
           f.verification_status !== 'unverified_single_source' ? h('span', { class: `ver v-${f.verification_status}`, title: VER_LONG[f.verification_status] }, VER_LABEL[f.verification_status]) : null,
           f.published_at ? h('span', {}, ago(f.published_at)) : h('span', {}, 'time unknown'),
           f.is_demo ? h('span', { class: 'demo', title: 'Fictional sample data, not news' }, 'Demo') : null,

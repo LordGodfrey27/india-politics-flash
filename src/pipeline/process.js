@@ -6,22 +6,31 @@ import { assignEvent } from './cluster.js';
 import { buildFlash } from './flash.js';
 import { logger } from '../lib/logger.js';
 import { languageName } from './classify.js';
+import { readArticle } from './article.js';
+
+/** Bump when the summary style changes, so recent stories are re-summarised by the backfill. */
+export const KP_VERSION = 2;
 
 export const LLM_RELEVANCE_THRESHOLD = 0.6;
 export const FALLBACK_RELEVANCE_THRESHOLD = 0.3;
 
-export async function enrichArticle(article, feed, llm) {
+export async function enrichArticle(article, feed, llm, { cfg = {}, db = null } = {}) {
   if (llm?.available) {
+    const art = await readArticle(article, feed, cfg);
+    if (art?.author && db && !article.author) { db.run('UPDATE raw_article SET author=? WHERE id=?', art.author, article.id); article.author = art.author; }
     const user = [
       `Publisher: ${feed.name}`, `Language: ${languageName(article.language)} (${article.language})`,
       `Published: ${article.published_at || 'unknown'}`, `Headline: ${article.title}`,
       article.description ? `Teaser: ${article.description.slice(0, 600)}` : 'Teaser: (none)',
       article.author ? `Byline: ${article.author}` : '',
+      art?.text ? `Article text (from the publisher's page; use for analysis, do not quote at length):\n${art.text}` : 'Article text: (not available — work from the headline and teaser only)',
     ].filter(Boolean).join('\n');
     try {
       const { value } = await llm.structured({ purpose: 'enrich_article', system: ENRICH_SYSTEM, user, schema: ENRICH_SCHEMA, ref: `article:${article.id}` });
       // Deterministic wire detection backs up the model.
       value.wire_agency = value.wire_agency || detectWireAgency(article);
+      value.kp_v = KP_VERSION;
+      value.from_article_text = !!art?.text;
       return { enr: value, mode: 'done' };
     } catch (e) {
       logger.warn('LLM enrichment failed; using fallback', { article: article.id, error: e.message, kind: e.name });
@@ -58,7 +67,7 @@ export async function processArticle(db, articleId, { llm, cfg = {}, reenrich = 
     db.run("UPDATE raw_article SET enrich_status='irrelevant', relevance=0 WHERE id=?", a.id);
     return { outcome: 'not_india' };
   }
-  const { enr, mode } = await enrichArticle(a, feed, llm);
+  const { enr, mode } = await enrichArticle(a, feed, llm, { cfg, db });
   const threshold = mode === 'done' ? LLM_RELEVANCE_THRESHOLD : FALLBACK_RELEVANCE_THRESHOLD;
   if (enr.politics_relevance < threshold) {
     db.run("UPDATE raw_article SET enrich_status='irrelevant', relevance=?, enrichment_json=? WHERE id=?", enr.politics_relevance, JSON.stringify(enr), a.id);

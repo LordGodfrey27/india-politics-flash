@@ -10,7 +10,7 @@ import { loadCatalog, syncCatalog, isFeedEnabled } from '../pipeline/catalog.js'
 import { createLlm, describeKey } from '../pipeline/llm.js';
 import { createWorker } from './index.js';
 import { sweepOutOfScope } from '../pipeline/flash.js';
-import { processArticle } from '../pipeline/process.js';
+import { processArticle, KP_VERSION } from '../pipeline/process.js';
 import { listFlashes, flashDetail } from '../web/queries.js';
 import { getSystemStatus } from '../web/status.js';
 import { pollMeltwaterSocial, exportSocial, loadSocialAccounts, backfillHandles } from '../pipeline/social-meltwater.js';
@@ -43,9 +43,11 @@ export function exportSiteData(db, cfg = config) {
 
 export async function backfillSummaries(db, llm, cfg, limit) {
   if (!llm?.available || limit <= 0) return 0;
-  const rows = db.all(`SELECT a.id FROM raw_article a JOIN flash f ON f.event_id = a.event_id
-      WHERE a.enrich_status = 'fallback' AND f.status = 'published' AND f.is_demo = 0 AND f.sort_at >= ?
-      ORDER BY f.sort_at DESC LIMIT ?`, new Date(Date.now() - 2 * 86400_000).toISOString(), limit);
+  // One report per story whose summary predates the current briefing style (or has none), newest stories first.
+  const rows = db.all(`SELECT MIN(a.id) AS id FROM raw_article a JOIN flash f ON f.event_id = a.event_id
+      WHERE a.enrich_status IN ('fallback','done') AND IFNULL(json_extract(a.enrichment_json, '$.kp_v'), 0) < ?
+        AND f.status = 'published' AND f.is_demo = 0 AND f.sort_at >= ?
+      GROUP BY a.event_id ORDER BY MAX(f.sort_at) DESC LIMIT ?`, KP_VERSION, new Date(Date.now() - 1.5 * 86400_000).toISOString(), limit);
   let n = 0;
   for (const r of rows) {
     if (!llm.available) break;

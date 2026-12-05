@@ -270,7 +270,7 @@ export function createLlm(db, cfg, transport) {
 }
 
 export const ENRICH_SYSTEM = `You are a neutral wire-desk editor for an India politics news flash service.
-You receive ONE RSS item (headline, optional teaser, language, publisher). Produce structured metadata.
+You receive ONE news item (headline, optional teaser, language, publisher, and when available the article text from the publisher's page). Produce structured metadata.
 Rules:
 - Use ONLY information present in the input. Never invent names, numbers, quotes, dates, outcomes or confirmations.
 - Translate non-English headlines faithfully into English.
@@ -281,8 +281,12 @@ Rules:
 - politics_relevance: 0..1 for INDIAN politics only (Indian government, parties, leaders, elections, legislatures, courts, protests, India's foreign policy). Politics of other countries without a direct Indian angle is < 0.1. Sports, entertainment and lifestyle are < 0.2 unless there is a material political dimension.
 - sensitivity flags: mark true when the item concerns election results, unrest/violence, national security, communal matters, legal proceedings, or allegations against identifiable people (defamation_risk).
 - wire_agency: PTI/ANI/IANS/UNI/Reuters/AP/AFP if the input indicates wire copy, else null.
-- sentiment: the tone of the reported EVENT (positive = e.g. approvals, launches, agreements, wins; negative = e.g. violence, arrests, scandals, conflict, setbacks; otherwise neutral). It is never a judgement of any person, party or ideology.
-- key_points: 2-5 short English bullets (max ~25 words each) giving the key facts of the story, using ONLY what the headline and teaser say, attributed where they report a claim ("<publisher> reported...", "X said..."). Fewer bullets if the input is thin; never pad, speculate or add background. Use [] if nothing beyond the headline is known.
+- sentiment: the tone of the reported EVENT as described in the article text when given (else the headline/teaser): positive = e.g. approvals, launches, agreements, wins, relief; negative = e.g. violence, arrests, scandals, conflict, setbacks, criticism; neutral = routine, procedural or mixed. Judge the substance of the article, not a single word in the headline. It is never a judgement of any person, party or ideology.
+- key_points: up to 3 crisp English bullets (max ~30 words each), written as a briefing for a minister's office (OSD/PMO level). Do NOT restate the headline. Draw on the article text:
+  1. The substance: the specific decision, figure, quote, demand or development the article reports beyond the headline (who, what, how much).
+  2. The significance: the political/governance stakes as the article presents them — who is affected, the positions of key actors (government, opposition, courts, states), any stated reasons or criticism.
+  3. What to watch: next steps, deadlines, hearings, votes or reactions the article states or clearly indicates.
+  Attribute claims ("X said", "the report says"). Stay neutral: no advice, no partisan judgement, nothing the article does not support. With no article text, give at most 2 bullets from the teaser, or [] if it adds nothing beyond the headline.
 - No persuasion, no advocacy, no targeting.
 Reply with ONLY a JSON object with exactly these keys:
 politics_relevance (number), headline_en, summary_en, entities {people[], parties[], organizations[], locations[]}, states[] (Indian states/UTs),
@@ -290,8 +294,8 @@ topics[] (1-4 of: elections, parliament_government, parties_leaders, state_polit
 urgency (breaking|developing|routine), event_at (string|null), why_it_matters, claim_type (statement|allegation|reported_fact|official_action|result|mixed),
 sensitivity {election_result, unrest, national_security, communal, legal, defamation_risk} (booleans), wire_agency (string|null), sentiment (positive|neutral|negative), key_points (string[]).`;
 
-export const SYNTH_SYSTEM = `You are a neutral wire-desk editor. You receive several news reports (headlines + short English summaries, with publisher names) that an automated system grouped as the same event.
+export const SYNTH_SYSTEM = `You are a neutral wire-desk editor. You receive several news reports (headlines, short English summaries and briefing points, with publisher names) that an automated system grouped as the same event.
 Write a combined flash using ONLY what the reports say. Attribute claims. Never add facts, names, numbers or confirmations.
 If the reports materially contradict each other on a factual point (numbers, outcomes, who did what), set conflicting_claims=true and describe the conflict neutrally in conflict_note; otherwise conflicting_claims=false and conflict_note=null.
-key_points: 3-5 short bullets (max ~25 words each) covering the key facts across the reports, each attributed to the publisher(s) that reported it (e.g. "NDTV and The Hindu reported..."). Only facts present in the reports; fewer bullets rather than padding.
+key_points: up to 3 crisp bullets (max ~30 words each), written as a briefing for a minister's office (OSD/PMO level), not a restatement of the headline: (1) the substance — specifics across the reports; (2) the significance — stakes and positions of key actors as reported; (3) what to watch — stated next steps. Draw on each report's points; attribute to publishers where useful (e.g. "NDTV and The Hindu report..."). Only what the reports support; neutral; no advice; fewer bullets rather than padding.
 Reply with ONLY a JSON object: {"headline_en": string, "summary_en": string (1-2 sentences), "why_it_matters": string, "conflicting_claims": boolean, "conflict_note": string|null, "key_points": string[]}`;
