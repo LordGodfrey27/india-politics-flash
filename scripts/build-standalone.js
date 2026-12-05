@@ -91,9 +91,15 @@ const local = `
   function watchMatch(f) {
     const terms = (DATA.watchlist || []).map((t) => String(t).trim()).filter((t) => t.length >= 2);
     if (!terms.length) return false;
-    const text = [f.headline_en, f.summary_en, f.original_headline, ...(f.key_points || []), ...(f.ministries || []), ...f.states, ...Object.values(f.entities).flat()].join(' \n ');
+    const text = [f.headline_en, f.summary_en, f.original_headline, ...(f.key_points || []), ...(f.ministries || []), ...f.states, ...Object.values(f.entities).flat()].join(' | ');
     const low = text.toLowerCase();
-    return terms.some((t) => (/^[\x20-\x7e]+$/.test(t) ? new RegExp('(^|[^a-z0-9])' + t.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])', 'i').test(text) : low.includes(t.toLowerCase())));
+    const isWord = (c) => !!c && /[a-z0-9]/.test(c);
+    return terms.some((t) => {
+      const q = t.toLowerCase();
+      if (!/^[ -~]+$/.test(t)) return low.includes(q);
+      for (let k = low.indexOf(q); k !== -1; k = low.indexOf(q, k + 1)) if (!isWord(low[k - 1]) && !isWord(low[k + q.length])) return true;
+      return false;
+    });
   }
   function localApi(path, pool) {
     const u = new URL(path, 'https://local.invalid');

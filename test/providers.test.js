@@ -68,3 +68,21 @@ test('xAI transport is billed (not free) and uses a bearer header', async () => 
   assert.equal(r.free, false);
   assert.equal(calls[0].opts.headers.authorization, 'Bearer xai-TEST');
 });
+
+import { pickGeminiModels } from '../src/pipeline/llm.js';
+test('Gemini falls over to the second Flash-Lite model when the first daily quota is used up', async () => {
+  const gc = ['generateContent'];
+  assert.deepEqual(pickGeminiModels([{ name: 'models/gemini-3.1-flash-lite', supportedGenerationMethods: gc }, { name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: gc }, { name: 'models/gemini-3.8-flash', supportedGenerationMethods: gc }]),
+    ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
+  const used = [];
+  const fake = async (url) => {
+    if (url.includes('/models?')) return new Response(JSON.stringify({ models: [{ name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: gc }, { name: 'models/gemini-3.1-flash-lite', supportedGenerationMethods: gc }] }));
+    used.push(url.includes('3.5') ? '3.5' : '3.1');
+    if (url.includes('3.5')) return new Response(JSON.stringify({ error: { message: 'You exceeded your current quota' } }), { status: 429 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{}' }] } }] }));
+  };
+  const t = geminiTransport({ geminiApiKey: 'k', llmTimeoutMs: 1000, geminiMinIntervalMs: 0 }, fake);
+  assert.equal((await t({ system: 's', user: 'u', maxTokens: 10 })).model, 'gemini-3.1-flash-lite');
+  await t({ system: 's', user: 'u', maxTokens: 10 });
+  assert.deepEqual(used, ['3.5', '3.1', '3.1'], 'exhausted model is skipped afterwards');
+});

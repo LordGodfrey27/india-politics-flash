@@ -154,7 +154,18 @@ export function briefingDocx(b) {
 export async function runBriefing(db, llm, siteDir, { now = new Date(), seedUrl = process.env.ARCHIVE_SEED_URL, fetchImpl = fetch } = {}) {
   let generated = null;
   const day = dueDay(now);
-  if (day && !db.get('SELECT day FROM daily_briefing WHERE day = ?', day)) {
+  const existing = day ? db.get('SELECT mode FROM daily_briefing WHERE day = ?', day) : null;
+  // A basic edition (model unavailable) is upgraded to the full analysis when the model is back — at most hourly.
+  if (existing?.mode === 'basic' && llm?.available) {
+    const last = db.get("SELECT v FROM meta WHERE k = 'briefing_retry_at'");
+    if (!last || now.getTime() - Date.parse(last.v) > 55 * 60_000) {
+      db.run("INSERT OR REPLACE INTO meta(k, v) VALUES ('briefing_retry_at', ?)", now.toISOString());
+      const flashes = buildArchive(db, { days: 3, now: now.getTime() }).byDay.get(day) || [];
+      const b = flashes.length ? await makeBriefing(flashes, day, llm, { allowBasic: false }) : null;
+      if (b) { db.run('INSERT OR REPLACE INTO daily_briefing(day, created_at, mode, json) VALUES (?,?,?,?)', day, b.generated_at, b.mode, JSON.stringify(b)); generated = { day, mode: 'analysis (upgraded)' }; }
+    }
+  }
+  if (day && !existing) {
     const flashes = buildArchive(db, { days: 3, now: now.getTime() }).byDay.get(day) || [];
     if (flashes.length) {
       const late = Number(istParts(now).hour) >= 12;

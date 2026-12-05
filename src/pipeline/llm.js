@@ -90,51 +90,64 @@ async function timed(cfg, fn, ms) {
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 /** Pick the newest stable Flash-Lite (else Flash) text model this key can call. */
-export function pickGeminiModel(models) {
+export function pickGeminiModels(models) {
   const ok = models.filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
     .map((m) => String(m.name || '').replace(/^models\//, ''))
     .filter((n) => /^gemini-[\d.]+-flash/.test(n) && !/preview|exp|image|tts|live|audio|thinking|embed|latest|-\d{3,}$/.test(n));
   const ver = (n) => parseFloat(n.match(/^gemini-([\d.]+)/)[1]);
   const rank = (n) => (/flash-lite/.test(n) ? 0 : 1);
   ok.sort((a, b) => rank(a) - rank(b) || ver(b) - ver(a) || a.length - b.length);
-  return ok[0] || null;
+  const lite = ok.filter((n) => /flash-lite/.test(n));
+  return lite.length ? lite.slice(0, 2) : ok.slice(0, 1);
 }
+export const pickGeminiModel = (models) => pickGeminiModels(models)[0] || null;
 
 /** Google Gemini transport (free tier works). Model from GEMINI_MODEL, else auto-selected once per process. */
 export function geminiTransport(cfg, fetchImpl = fetch) {
   const key = String(cfg.geminiApiKey).trim();
-  let model = cfg.geminiModel || null;
-  const resolveModel = async () => {
-    if (model) return model;
+  // Free-tier quotas are per model, so when one Flash-Lite model is exhausted (429) the next one is used.
+  let models = cfg.geminiModel ? [cfg.geminiModel] : null;
+  const exhausted = new Set();
+  const resolveModels = async () => {
+    if (models) return models;
     const res = await timed(cfg, (signal) => fetchImpl(`${GEMINI_BASE}/models?pageSize=1000`, { headers: { 'x-goog-api-key': key }, signal }));
     if (!res.ok) throw new LlmUnavailable(`Gemini models HTTP ${res.status}${await errDetail(res)}`);
-    model = pickGeminiModel((await res.json()).models || []);
-    if (!model) throw new LlmUnavailable('Gemini: no usable Flash model for this key');
-    return model;
+    models = pickGeminiModels((await res.json()).models || []);
+    if (!models.length) throw new LlmUnavailable('Gemini: no usable Flash model for this key');
+    return models;
   };
   let nextAt = 0; // free tier is rate-limited per minute: space calls out instead of bursting
+  let lastModel = null;
   const t = async ({ system, user, maxTokens, timeoutMs }) => {
-    const m = await resolveModel();
-    const wait = nextAt - Date.now();
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    nextAt = Date.now() + (cfg.geminiMinIntervalMs ?? 4500);
-    return timed(cfg, async (signal) => {
-      const res = await fetchImpl(`${GEMINI_BASE}/models/${encodeURIComponent(m)}:generateContent`, {
-        method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: 'user', parts: [{ text: user }] }],
-          generationConfig: { temperature: 0, maxOutputTokens: Math.max(2048, maxTokens * 3), responseMimeType: 'application/json' },
-        }),
-      });
-      if (!res.ok) throw new LlmUnavailable(`Gemini HTTP ${res.status}${await errDetail(res)}`);
-      const j = await res.json();
-      const text = (j.candidates?.[0]?.content?.parts || []).map((p) => (p.thought ? '' : p.text || '')).join('');
-      return { text, inputTokens: j.usageMetadata?.promptTokenCount || 0, outputTokens: j.usageMetadata?.candidatesTokenCount || 0,
-        model: m, provider: 'gemini', free: true };
-    }, timeoutMs);
+    const list = (await resolveModels()).filter((m) => !exhausted.has(m));
+    if (!list.length) throw new LlmUnavailable('Gemini: daily free quota used up on all models');
+    let lastErr;
+    for (const m of list) {
+      const wait = nextAt - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      nextAt = Date.now() + (cfg.geminiMinIntervalMs ?? 4500);
+      try {
+        return await timed(cfg, async (signal) => {
+          const res = await fetchImpl(`${GEMINI_BASE}/models/${encodeURIComponent(m)}:generateContent`, {
+            method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: system }] },
+              contents: [{ role: 'user', parts: [{ text: user }] }],
+              generationConfig: { temperature: 0, maxOutputTokens: Math.max(2048, maxTokens * 3), responseMimeType: 'application/json' },
+            }),
+          });
+          if (res.status === 429) { const d = await errDetail(res); if (/quota|per day|exceeded/i.test(d)) exhausted.add(m); throw new LlmUnavailable(`Gemini HTTP 429${d}`); }
+          if (!res.ok) throw new LlmUnavailable(`Gemini HTTP ${res.status}${await errDetail(res)}`);
+          const j = await res.json();
+          const text = (j.candidates?.[0]?.content?.parts || []).map((p) => (p.thought ? '' : p.text || '')).join('');
+          lastModel = m;
+          return { text, inputTokens: j.usageMetadata?.promptTokenCount || 0, outputTokens: j.usageMetadata?.candidatesTokenCount || 0, model: m, provider: 'gemini', free: true };
+        }, timeoutMs);
+      } catch (e) { lastErr = e; if (!(e instanceof LlmUnavailable) || !exhausted.has(m)) throw e; }
+    }
+    throw lastErr;
   };
-  t.label = () => `gemini:${model || 'auto'}`;
+  t.label = () => `gemini:${models ? models.join('|') : 'auto'}`;
   return t;
 }
 
@@ -229,7 +242,8 @@ export function configuredTransport(cfg) {
 export function createLlm(db, cfg, transport) {
   const tr = transport || configuredTransport(cfg);
   const record = (purpose, model, inTok, outTok, ok, error, ref, r = null) => {
-    const cost = r?.free ? 0 : (inTok * cfg.llmInputUsdPerMTok + outTok * cfg.llmOutputUsdPerMTok) / 1e6;
+    const rates = r?.provider === 'xai' ? [cfg.xaiInputUsdPerMTok ?? 0.2, cfg.xaiOutputUsdPerMTok ?? 0.5] : [cfg.llmInputUsdPerMTok, cfg.llmOutputUsdPerMTok];
+    const cost = r?.free ? 0 : (inTok * rates[0] + outTok * rates[1]) / 1e6;
     db.run('INSERT INTO model_call(at, provider, model, purpose, input_tokens, output_tokens, cost_usd, ok, error, ref) VALUES (?,?,?,?,?,?,?,?,?,?)',
       new Date().toISOString(), r?.provider || cfg.llmProvider, model, purpose, inTok, outTok, cost, ok ? 1 : 0, error ? String(error).slice(0, 300) : null, ref ?? null);
   };
