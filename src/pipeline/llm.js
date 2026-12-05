@@ -111,8 +111,12 @@ export function geminiTransport(cfg, fetchImpl = fetch) {
     if (!model) throw new LlmUnavailable('Gemini: no usable Flash model for this key');
     return model;
   };
+  let nextAt = 0; // free tier is rate-limited per minute: space calls out instead of bursting
   const t = async ({ system, user, maxTokens }) => {
     const m = await resolveModel();
+    const wait = nextAt - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    nextAt = Date.now() + (cfg.geminiMinIntervalMs ?? 4500);
     return timed(cfg, async (signal) => {
       const res = await fetchImpl(`${GEMINI_BASE}/models/${encodeURIComponent(m)}:generateContent`, {
         method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key },

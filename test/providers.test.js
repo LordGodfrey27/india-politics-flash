@@ -24,7 +24,7 @@ test('Gemini transport sends the key as a header, discovers a model and parses t
     if (url.includes('/models?')) return new Response(JSON.stringify({ models: [{ name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent'] }] }));
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"a":1}' }] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 4 } }));
   };
-  const t = geminiTransport({ geminiApiKey: ' AIzaTEST ', llmTimeoutMs: 1000 }, fake);
+  const t = geminiTransport({ geminiApiKey: ' AIzaTEST ', llmTimeoutMs: 1000, geminiMinIntervalMs: 0 }, fake);
   const r = await t({ system: 's', user: 'u', maxTokens: 100 });
   assert.equal(r.text, '{"a":1}');
   assert.equal(r.provider, 'gemini');

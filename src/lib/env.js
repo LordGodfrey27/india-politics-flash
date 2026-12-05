@@ -48,6 +48,7 @@ export function getConfig() {
     llmBaseUrl: str('LLM_BASE_URL', 'https://api.anthropic.com'),
     geminiApiKey: str('GEMINI_API_KEY', ''),
     geminiModel: str('GEMINI_MODEL', ''),
+    geminiMinIntervalMs: Number(str('GEMINI_MIN_INTERVAL_MS', '4500')),
     groqApiKey: str('GROQ_API_KEY', ''),
     groqModel: str('GROQ_MODEL', 'openai/gpt-oss-120b'),
     xaiApiKey: str('XAI_API_KEY', ''),
