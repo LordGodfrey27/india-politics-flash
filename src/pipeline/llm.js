@@ -79,9 +79,9 @@ async function errDetail(res) {
   } catch { return ''; }
 }
 
-async function timed(cfg, fn) {
+async function timed(cfg, fn, ms) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), cfg.llmTimeoutMs);
+  const timer = setTimeout(() => ctrl.abort(), ms || cfg.llmTimeoutMs);
   try { return await fn(ctrl.signal); } catch (e) {
     if (e instanceof LlmUnavailable) throw e;
     throw new LlmUnavailable(e.name === 'AbortError' ? 'LLM timeout' : 'LLM network error');
@@ -113,7 +113,7 @@ export function geminiTransport(cfg, fetchImpl = fetch) {
     return model;
   };
   let nextAt = 0; // free tier is rate-limited per minute: space calls out instead of bursting
-  const t = async ({ system, user, maxTokens }) => {
+  const t = async ({ system, user, maxTokens, timeoutMs }) => {
     const m = await resolveModel();
     const wait = nextAt - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
@@ -132,7 +132,7 @@ export function geminiTransport(cfg, fetchImpl = fetch) {
       const text = (j.candidates?.[0]?.content?.parts || []).map((p) => (p.thought ? '' : p.text || '')).join('');
       return { text, inputTokens: j.usageMetadata?.promptTokenCount || 0, outputTokens: j.usageMetadata?.candidatesTokenCount || 0,
         model: m, provider: 'gemini', free: true };
-    });
+    }, timeoutMs);
   };
   t.label = () => `gemini:${model || 'auto'}`;
   return t;
@@ -177,7 +177,7 @@ export function xaiTransport(cfg, fetchImpl = fetch) {
     if (!model) throw new LlmUnavailable('xAI: no usable Grok text model for this key');
     return model;
   };
-  const t = async ({ system, user, maxTokens }) => {
+  const t = async ({ system, user, maxTokens, timeoutMs }) => {
     const m = await resolveModel();
     return timed(cfg, async (signal) => {
       const res = await fetchImpl('https://api.x.ai/v1/chat/completions', {
@@ -189,7 +189,7 @@ export function xaiTransport(cfg, fetchImpl = fetch) {
       const j = await res.json();
       return { text: j.choices?.[0]?.message?.content || '', inputTokens: j.usage?.prompt_tokens || 0, outputTokens: j.usage?.completion_tokens || 0,
         model: j.model || m, provider: 'xai', free: false };
-    });
+    }, timeoutMs);
   };
   t.label = () => `xai:${model || 'auto'}`;
   return t;
@@ -241,7 +241,7 @@ export function createLlm(db, cfg, transport) {
       return { configured: !!tr, circuitOpen: Date.now() < circuitOpenUntil, budget: budgetStatus(db, cfg), model: tr?.label ? tr.label() : cfg.llmModel };
     },
     /** @returns {Promise<any>} validated object */
-    async structured({ purpose, system, user, schema, maxTokens = 900, ref }) {
+    async structured({ purpose, system, user, schema, maxTokens = 900, ref, timeoutMs }) {
       if (!tr) throw new LlmUnavailable('No LLM configured');
       if (Date.now() < circuitOpenUntil) throw new LlmUnavailable('LLM circuit open');
       if (budgetStatus(db, cfg).exceeded) throw new LlmUnavailable('LLM cost ceiling reached');
@@ -249,7 +249,7 @@ export function createLlm(db, cfg, transport) {
       for (let attempt = 1; attempt <= 2; attempt++) {
         let r;
         try {
-          r = await tr({ system, user: prompt, maxTokens });
+          r = await tr({ system, user: prompt, maxTokens, timeoutMs });
         } catch (e) {
           record(purpose, cfg.llmModel, 0, 0, false, e.message, ref);
           if (++consecutiveFailures >= 3) { circuitOpenUntil = Date.now() + 5 * 60_000; consecutiveFailures = 0; logger.warn('LLM circuit opened for 5 minutes'); }

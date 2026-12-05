@@ -1,3 +1,4 @@
+import { normParty } from '../lib/parties.js';
 // Build, validate and publish a Flash for an event; keep full revision history and review gates.
 import { validate, FLASH_SCHEMA, TOPICS } from '../lib/schema.js';
 import { computeVerification } from './verify.js';
@@ -146,7 +147,7 @@ export async function buildFlash(db, eventId, { llm = null, cfg = {}, reason = '
     related_sources: sources.filter((s) => s.id !== primary.id).map((s) => ({
       ...srcRef(s), headline: s.title, published_at: s.published_at || null, independent_group: s.independent_group })),
     entities: {
-      people: unionCap(sources.map((s) => s.enr.entities?.people)), parties: unionCap(sources.map((s) => s.enr.entities?.parties)),
+      people: unionCap(sources.map((s) => s.enr.entities?.people)), parties: unionCap(sources.map((s) => (s.enr.entities?.parties || []).map(normParty))),
       organizations: unionCap(sources.map((s) => s.enr.entities?.organizations)), locations: unionCap(sources.map((s) => s.enr.entities?.locations)),
     },
     states: unionCap(sources.map((s) => s.enr.states), 10),

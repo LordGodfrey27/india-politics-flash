@@ -160,13 +160,65 @@ details.kp:not([open]) + details { margin-left: 14px; }
 .selects { display: flex; gap: 10px; flex-wrap: wrap; }
 .selects select { font: inherit; font-size: 13.5px; color: var(--ink); background: #fff; border: 1px solid var(--line-2); border-radius: 4px; padding: 5px 8px; max-width: 12.5em; }
 .stance { font-weight: 600; }
-.stance.s-favourable { color: #1d7a46; }
+.stance.s-favourable { color: #1f5fb0; }
 .stance.s-unfavourable { color: var(--red); }
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline li { margin: 1px 0; }
 .timeline .tl-t { display: inline-block; min-width: 3.2em; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .timeline .first { color: var(--ink-2); font-style: italic; }
 @media (max-width: 560px) { .selects select { flex: 1; max-width: none; } }
+
+/* Views row: allow 5 tabs on phones */
+.seg.views { overflow-x: auto; max-width: 100%; }
+/* Briefing */
+.brief h2 { font-size: 22px; color: var(--navy); margin: 0 0 2px; }
+.brief h3 { font-size: 16.5px; color: var(--navy); margin: 22px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.brief h4 { font-size: 15px; margin: 12px 0 4px; }
+.brief h4 a { color: var(--navy); text-decoration: none; }
+.brief p { margin: 4px 0; }
+.brief-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; margin: 18px 0 6px; }
+.brief-actions { display: flex; gap: 10px; align-items: center; }
+.brief-actions select { font: inherit; font-size: 13.5px; border: 1px solid var(--line-2); border-radius: 4px; padding: 6px 8px; background: #fff; }
+a.dl, .dl { display: inline-block; font-size: 13.5px; color: #fff !important; background: var(--navy); border-radius: 4px; padding: 7px 14px; text-decoration: none; }
+.dev { margin: 6px 0 12px; }
+.bars { margin: 10px 0 4px; max-width: 520px; }
+.sbar { display: grid; grid-template-columns: 110px 1fr 40px; align-items: center; gap: 10px; font-size: 13.5px; margin: 4px 0; }
+.sbar .track { height: 10px; background: #f0f1f3; border-radius: 5px; overflow: hidden; }
+.sbar .fill { display: block; height: 100%; border-radius: 5px; }
+.sbar .sn { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.st-favourable { background: #257de0; } .st-neutral { background: #9aa3ad; } .st-unfavourable { background: #ec4647; }
+
+/* Trends & regional */
+.trend-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin: 18px 0 8px; }
+.trend-head h2, .regional h2 { font-size: 22px; color: var(--navy); margin: 0; }
+.trends h3, .regional h3 { font-size: 15.5px; color: var(--navy); margin: 22px 0 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+.tile { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+.tile .tl { font-size: 12.5px; color: var(--ink-2); } .tile .tv { font-size: 26px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; } .tile .ts { font-size: 12px; color: var(--ink-2); }
+@media (max-width: 560px) { .tiles { grid-template-columns: 1fr; } }
+.chart { position: relative; overflow-x: auto; }
+.chart svg { display: block; max-width: 100%; height: auto; }
+.chart .grid { stroke: #eef0f2; stroke-width: 1; } .chart .axis { stroke: #c9ced4; stroke-width: 1; } .chart .cross { stroke: #9aa3ad; stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .tick { font-size: 11px; fill: var(--ink-2); } .chart .ann { font-size: 11px; fill: var(--ink-2); } .chart .dl-label { font-size: 12px; fill: var(--ink); }
+.tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line-2); border-radius: 6px; padding: 6px 9px; font-size: 12.5px; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.08); white-space: nowrap; z-index: 5; }
+.tip .tt { font-weight: 600; margin-bottom: 2px; }
+.sw, .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink); margin: 2px 0 6px; }
+details.tbl summary { font-size: 12.5px; color: var(--ink-2); cursor: pointer; margin: 4px 0; }
+details.tbl table, table.rank { border-collapse: collapse; font-size: 13px; width: 100%; max-width: 640px; }
+details.tbl th, details.tbl td, table.rank th, table.rank td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } @media (max-width: 700px) { .cols2 { grid-template-columns: 1fr; } }
+.langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px 28px; }
+.rlist { padding-left: 20px; margin: 4px 0; } .rlist li { margin: 6px 0; } .rlist a { color: var(--navy); text-decoration: none; font-weight: 600; } .rlist .meta { margin: 1px 0 0; }
+.lang h3 .cnt { font-weight: 400; color: var(--ink-2); font-size: 13px; }
+
+/* Briefing basket */
+button.addb { font: inherit; font-size: 12.5px; color: var(--ink-2); background: none; border: 0; padding: 0; margin-left: 14px; cursor: pointer; }
+button.addb[aria-pressed=true] { color: var(--navy); font-weight: 600; }
+.flash .body > button.addb { vertical-align: top; line-height: 1.9; }
+.basket { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 20; display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.12); padding: 8px 10px 8px 16px; font-size: 14px; max-width: calc(100% - 24px); }
+.basket .dl { border: 0; cursor: pointer; font: inherit; font-size: 13.5px; }
+body { padding-bottom: 70px; }
 
 </style>
 </head>
@@ -185,8 +237,8 @@ const CONFIG = {
 // Embedded data: all 46 catalog sources + a fictional DEMO snapshot used only in preview mode.
 const DATA = {
   sources: [{"id":"ie-politics","name":"The Indian Express — Politics","url":"https://indianexpress.com/section/politics/feed/","language":"en","beat":"politics","tier":"high","ownership_group":"indianexpress.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ie-political-pulse","name":"The Indian Express — Political Pulse","url":"https://indianexpress.com/section/political-pulse/feed/","language":"en","beat":"party_organization","tier":"high","ownership_group":"indianexpress.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ie-elections","name":"The Indian Express — Elections","url":"https://indianexpress.com/elections/feed/","language":"en","beat":"elections","tier":"high","ownership_group":"indianexpress.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ie-governance","name":"The Indian Express — Governance","url":"https://indianexpress.com/section/governance/feed/","language":"en","beat":"governance","tier":"high","ownership_group":"indianexpress.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"hindu-national","name":"The Hindu — National","url":"https://www.thehindu.com/news/national/feeder/default.rss","language":"en","beat":"national_politics","tier":"high","ownership_group":"thehindu.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"hindu-tamilnadu","name":"The Hindu — Tamil Nadu","url":"https://www.thehindu.com/news/national/tamil-nadu/feeder/default.rss","language":"en","beat":"state_politics","tier":"high","ownership_group":"thehindu.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ht-india","name":"Hindustan Times — India","url":"https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml","language":"en","beat":"national_politics","tier":"high","ownership_group":"ht-media","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"indiatoday-india","name":"India Today — India","url":"https://www.indiatoday.in/rss/1206578","language":"en","beat":"national_politics","tier":"medium","ownership_group":"india-today-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"news18-india","name":"News18 — India","url":"https://www.news18.com/commonfeeds/v1/eng/rss/india.xml","language":"en","beat":"national_politics","tier":"medium","ownership_group":"network18","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bbc-india","name":"BBC News — India","url":"https://feeds.bbci.co.uk/news/world/asia/india/rss.xml","language":"en","beat":"india_international","tier":"high","ownership_group":"bbc","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"guardian-india","name":"The Guardian — India","url":"https://www.theguardian.com/world/india/rss","language":"en","beat":"international_coverage","tier":"high","ownership_group":"theguardian.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"inn-politics","name":"India News Network — Politics","url":"https://www.indianewsnetwork.com/rss.en.politics.xml","language":"en","beat":"politics","tier":"medium","ownership_group":"indianewsnetwork.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"inn-diplomacy","name":"India News Network — Diplomacy","url":"https://www.indianewsnetwork.com/rss.en.diplomacy.xml","language":"en","beat":"foreign_policy","tier":"medium","ownership_group":"indianewsnetwork.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bbc-hindi","name":"BBC Hindi","url":"https://feeds.bbci.co.uk/hindi/rss.xml","language":"hi","beat":"national_politics","tier":"high","ownership_group":"bbc","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"aajtak-hindi","name":"Aaj Tak — Top Stories","url":"https://www.aajtak.in/rssfeeds?id=home","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"india-today-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"amarujala-hindi","name":"Amar Ujala — Breaking News","url":"https://www.amarujala.com/rss/breaking-news.xml","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"amarujala.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bhaskar-national","name":"Dainik Bhaskar — National","url":"https://www.bhaskar.com/rss-v1--category-1061.xml","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"bhaskar.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bbc-tamil","name":"BBC Tamil","url":"https://feeds.bbci.co.uk/tamil/rss.xml","language":"ta","beat":"state_politics","tier":"high","ownership_group":"bbc","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"oneindia-tamil","name":"Oneindia Tamil — News","url":"https://tamil.oneindia.com/rss/feeds/tamil-news-fb.xml","language":"ta","beat":"state_politics","tier":"medium","ownership_group":"oneindia.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"bbc-bangla","name":"BBC Bangla","url":"https://feeds.bbci.co.uk/bengali/rss.xml","language":"bn","beat":"state_politics","tier":"high","ownership_group":"bbc","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"theprint-politics","name":"ThePrint — Politics","url":"https://theprint.in/category/politics/feed/","language":"en","beat":"politics","tier":"high","ownership_group":"theprint.in","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"et-politics","name":"The Economic Times — Politics & Nation","url":"https://economictimes.indiatimes.com/news/politics-and-nation/rssfeeds/1052732854.cms","language":"en","beat":"politics","tier":"high","ownership_group":"times-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"toi-india","name":"The Times of India — India","url":"https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms","language":"en","beat":"national_politics","tier":"medium","ownership_group":"times-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"livemint-politics","name":"Mint — Politics","url":"https://www.livemint.com/rss/politics","language":"en","beat":"politics","tier":"high","ownership_group":"ht-media","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"thequint-news","name":"The Quint — News","url":"https://www.thequint.com/stories.rss?section=news","language":"en","beat":"national_politics","tier":"medium","ownership_group":"thequint.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"frontline","name":"Frontline","url":"https://frontline.thehindu.com/feeder/default.rss","language":"en","beat":"politics","tier":"high","ownership_group":"thehindu.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"hindu-elections","name":"The Hindu — Elections","url":"https://www.thehindu.com/elections/feeder/default.rss","language":"en","beat":"elections","tier":"high","ownership_group":"thehindu.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"abplive-india","name":"ABP Live — India","url":"https://www.abplive.com/news/india/feed","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"abplive.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"tv9hindi-india","name":"TV9 Bharatvarsh — India","url":"https://www.tv9hindi.com/india/feed","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"tv9hindi.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"thewire-feed","name":"The Wire","url":"https://cms.thewire.in/feed","language":"en","beat":"politics","tier":"high","ownership_group":"thewire","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"scroll-feed","name":"Scroll","url":"https://feeds.feedburner.com/ScrollinArticles.rss","language":"en","beat":"national_politics","tier":"high","ownership_group":"scroll.in","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"jagran-national","name":"Dainik Jagran — National","url":"https://rss.jagran.com/rss/news/national.xml","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"jagran.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"deccanherald-india","name":"Deccan Herald — India","url":"https://www.deccanherald.com/stories.rss?section=india","language":"en","beat":"national_politics","tier":"high","ownership_group":"deccanherald.com","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"dinamani-all","name":"Dinamani","url":"https://www.dinamani.com/stories.rss","language":"ta","beat":"state_politics","tier":"medium","ownership_group":"nie-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"indiatv-top","name":"India TV — Top stories","url":"https://www.indiatvnews.com/rssnews/topstory.xml","language":"en","beat":"national_politics","tier":"medium","ownership_group":"india-tv","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"indiatv-hindi","name":"India TV Hindi — Top stories","url":"https://www.indiatv.in/rssnews/topstory.xml","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"india-tv","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"newsonair-national","name":"All India Radio News — National","url":"https://newsonair.gov.in/category/national/feed/","language":"en","beat":"governance","tier":"high","ownership_group":"prasar-bharati","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ndtv-india","name":"NDTV — India","url":"https://feeds.feedburner.com/ndtvnews-india-news","language":"en","beat":"national_politics","tier":"high","ownership_group":"ndtv","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ndtv-hindi-india","name":"NDTV India (Hindi) — India","url":"https://feeds.feedburner.com/ndtvkhabar-india","language":"hi","beat":"national_politics","tier":"high","ownership_group":"ndtv","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"nationalherald-politics","name":"National Herald — Politics","url":"https://www.nationalheraldindia.com/stories.rss?section=politics","language":"en","beat":"politics","tier":"medium","ownership_group":"national-herald","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"onmanorama-india","name":"Onmanorama — India","url":"https://www.onmanorama.com/topic/destination/4/india.feeds.rss.xml","language":"en","beat":"national_politics","tier":"medium","ownership_group":"manorama-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"news18-politics","name":"News18 — Politics","url":"https://www.news18.com/commonfeeds/v1/eng/rss/politics.xml","language":"en","beat":"politics","tier":"medium","ownership_group":"network18","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"news18-hindi-nation","name":"News18 Hindi — Nation","url":"https://hindi.news18.com/rss/khabar/nation/nation.xml","language":"hi","beat":"national_politics","tier":"medium","ownership_group":"network18","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"theprint-india","name":"ThePrint — India","url":"https://theprint.in/category/india/feed/","language":"en","beat":"national_politics","tier":"high","ownership_group":"theprint.in","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"timesnow-india","name":"Times Now — India","url":"https://www.timesnownews.com/feeds/gns-en-india.xml","language":"en","beat":"national_politics","tier":"medium","ownership_group":"times-group","enabled":true,"fallback":false,"health":"pending","last_success_at":null},{"id":"ndtv-feedburner","name":"NDTV — Top Stories (third-party FeedBurner)","url":"https://feeds.feedburner.com/ndtvnews-top-stories","language":"en","beat":"national_politics","tier":"fallback","ownership_group":"ndtv.com","enabled":false,"fallback":true,"health":"pending","last_success_at":null}],
-  flashes: [{"event_key":"20261205-demo-fictional-coalition-talks-announced-between-d21a59","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Fictional coalition talks announced between Demo Party A and Demo Party C","summary_en":"Leaders of the fictional Demo Party A and Demo Party C said they had begun coalition talks, according to the Gamma Times. Sample text only.","original_headline":"BREAKING [DEMO] Fictional Union Demo Ministry announces coalition talks","original_language":"en","published_at":"2026-12-05T12:01:45.337Z","event_at":null,"updated_at":"2026-12-05T12:13:45.359Z","source":{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/155e695441"},"verification_status":"corroborated","related_sources":[{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/448175b64a","headline":"[DEMO] Demo Party A, Demo Party C open coalition talks","published_at":"2026-12-05T12:05:45.337Z","independent_group":"alpha.example.org"}],"entities":{"people":[],"parties":["Demo Party A","Demo Party C"],"organizations":[],"locations":["Demo Capital"]},"states":[],"topics":["parties_leaders","parliament_government"],"urgency":"breaking","sentiment":"neutral","ministries":[],"source_languages":["en"],"key_points":[],"why_it_matters":"Example of a breaking flash corroborated by independent outlets.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261205-demo-protest-fictional-demo-town-tension-911834","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet","summary_en":"A single fictional Tamil-language outlet reports a protest and tension in Demo Town. No other source has reported it. Sample text only.","original_headline":"[டெமோ] கற்பனை டெமோ நகரில் போராட்டம்: பதற்றம்","original_language":"ta","published_at":"2026-12-05T11:53:45.337Z","event_at":null,"updated_at":"2026-12-05T12:13:45.358Z","source":{"id":"demo-delta","name":"DEMO Delta Seithigal (fictional)","tier":"medium","url":"https://delta.example.org/demo/eafdd04993"},"verification_status":"unverified_single_source","related_sources":[],"entities":{"people":[],"parties":[],"organizations":[],"locations":["Demo Town"]},"states":["Demo State"],"topics":["protests"],"urgency":"developing","sentiment":"negative","ministries":[],"source_languages":["ta"],"key_points":[],"why_it_matters":"Example of a high-stakes claim shown prominently as unverified.","caveat":"UNVERIFIED high-stakes report (unrest) from a single source.","revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261205-demo-demo-state-assembly-passes-fictional-c6f9e8","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Demo State assembly passes fictional Model Water Sharing Bill","summary_en":"According to the fictional Alpha Gazette, the Demo State assembly passed the Model Water Sharing Bill after a day-long debate. This is sample text, not real news.","original_headline":"[DEMO] Fictional Demo State assembly passes Model Water Sharing Bill","original_language":"en","published_at":"2026-12-05T11:23:45.337Z","event_at":null,"updated_at":"2026-12-05T12:13:45.344Z","source":{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/c6dc958c69"},"verification_status":"corroborated","related_sources":[{"id":"demo-beta","name":"DEMO Beta Samachar (fictional)","tier":"medium","url":"https://beta.example.org/demo/31b381d9f0","headline":"[डेमो] काल्पनिक डेमो राज्य विधानसभा ने मॉडल जल बंटवारा विधेयक पारित किया","published_at":"2026-12-05T11:38:45.337Z","independent_group":"beta.example.org"}],"entities":{"people":[],"parties":["Demo Party A"],"organizations":["Demo State Assembly"],"locations":["Demo City"]},"states":["Demo State"],"topics":["state_politics","parliament_government"],"urgency":"routine","sentiment":"positive","ministries":[],"source_languages":["en","hi"],"key_points":[],"why_it_matters":"Demonstrates how a corroborated legislative flash is displayed.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261205-demo-demo-party-names-state-unit-c3b796","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Demo Party B names new state unit chief, says party statement","summary_en":"Demo Party B announced a new chief for its Demo State unit, according to a party statement reported by the fictional Gamma Times. Sample text only.","original_headline":"[DEMO] Fictional Demo Party B names new state unit chief","original_language":"en","published_at":"2026-12-05T10:38:45.337Z","event_at":null,"updated_at":"2026-12-05T12:13:45.346Z","source":{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/10a32f7fba"},"verification_status":"unverified_single_source","related_sources":[],"entities":{"people":["Demo Person One"],"parties":["Demo Party B"],"organizations":[],"locations":[]},"states":["Demo State"],"topics":["parties_leaders"],"urgency":"routine","sentiment":"neutral","ministries":[],"source_languages":["en"],"key_points":[],"why_it_matters":"Example of a single-source, unverified organisational update.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261205-demo-election-body-schedules-fictional-bypoll-21304e","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","summary_en":"A fictional election body scheduled a bypoll for Demo Constituency, according to a wire report carried by two demo outlets. Sample text only.","original_headline":"[DEMO] Election body schedules fictional bypoll in Demo Constituency (PTI)","original_language":"en","published_at":"2026-12-05T10:03:45.337Z","event_at":null,"updated_at":"2026-12-05T12:13:45.356Z","source":{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/59f4b97aff","author":"PTI"},"verification_status":"unverified_single_source","related_sources":[{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/a533633244","author":"PTI","headline":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","published_at":"2026-12-05T10:08:45.337Z","independent_group":"wire:PTI"}],"entities":{"people":[],"parties":[],"organizations":["Demo Election Body"],"locations":["Demo Constituency"]},"states":["Demo State"],"topics":["elections"],"urgency":"routine","sentiment":"neutral","ministries":[],"source_languages":["en"],"key_points":[],"why_it_matters":"Shows that two outlets carrying the same wire copy count as one source.","caveat":"Multiple outlets carry the same PTI wire report; this is not independent corroboration.","revision":1,"is_demo":true,"ai_generated":true}],
-  revisions: {"20261205-demo-fictional-coalition-talks-announced-between-d21a59":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:13:45.359Z","headline_en":"[DEMO] Fictional coalition talks announced between Demo Party A and Demo Party C","verification_status":"corroborated","status":"published"}],"20261205-demo-protest-fictional-demo-town-tension-911834":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:13:45.358Z","headline_en":"[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet","verification_status":"unverified_single_source","status":"published"}],"20261205-demo-demo-state-assembly-passes-fictional-c6f9e8":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:13:45.344Z","headline_en":"[DEMO] Demo State assembly passes fictional Model Water Sharing Bill","verification_status":"corroborated","status":"published"}],"20261205-demo-demo-party-names-state-unit-c3b796":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:13:45.346Z","headline_en":"[DEMO] Demo Party B names new state unit chief, says party statement","verification_status":"unverified_single_source","status":"published"}],"20261205-demo-election-body-schedules-fictional-bypoll-21304e":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:13:45.356Z","headline_en":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","verification_status":"unverified_single_source","status":"published"}]},
+  flashes: [{"event_key":"20261205-demo-fictional-coalition-talks-announced-between-a41f94","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Fictional coalition talks announced between Demo Party A and Demo Party C","summary_en":"Leaders of the fictional Demo Party A and Demo Party C said they had begun coalition talks, according to the Gamma Times. Sample text only.","original_headline":"BREAKING [DEMO] Fictional Union Demo Ministry announces coalition talks","original_language":"en","published_at":"2026-12-05T12:10:58.355Z","event_at":null,"updated_at":"2026-12-05T12:22:58.380Z","source":{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/155e695441"},"verification_status":"corroborated","related_sources":[{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/448175b64a","headline":"[DEMO] Demo Party A, Demo Party C open coalition talks","published_at":"2026-12-05T12:14:58.355Z","independent_group":"alpha.example.org"}],"entities":{"people":[],"parties":["Demo Party A","Demo Party C"],"organizations":[],"locations":["Demo Capital"]},"states":[],"topics":["parties_leaders","parliament_government"],"urgency":"breaking","sentiment":"neutral","ministries":[],"source_languages":["en"],"key_points":[],"why_it_matters":"Example of a breaking flash corroborated by independent outlets.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261205-demo-protest-fictional-demo-town-tension-e56a7d","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet","summary_en":"A single fictional Tamil-language outlet reports a protest and tension in Demo Town. No other source has reported it. Sample text only.","original_headline":"[டெமோ] கற்பனை டெமோ நகரில் போராட்டம்: பதற்றம்","original_language":"ta","published_at":"2026-12-05T12:02:58.355Z","event_at":null,"updated_at":"2026-12-05T12:22:58.378Z","source":{"id":"demo-delta","name":"DEMO Delta Seithigal (fictional)","tier":"medium","url":"https://delta.example.org/demo/eafdd04993"},"verification_status":"unverified_single_source","related_sources":[],"entities":{"people":[],"parties":[],"organizations":[],"locations":["Demo Town"]},"states":["Demo State"],"topics":["protests"],"urgency":"developing","sentiment":"negative","ministries":[],"source_languages":["ta"],"key_points":[],"why_it_matters":"Example of a high-stakes claim shown prominently as unverified.","caveat":"UNVERIFIED high-stakes report (unrest) from a single source.","revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261205-demo-demo-state-assembly-passes-fictional-939c02","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Demo State assembly passes fictional Model Water Sharing Bill","summary_en":"According to the fictional Alpha Gazette, the Demo State assembly passed the Model Water Sharing Bill after a day-long debate. This is sample text, not real news.","original_headline":"[DEMO] Fictional Demo State assembly passes Model Water Sharing Bill","original_language":"en","published_at":"2026-12-05T11:32:58.355Z","event_at":null,"updated_at":"2026-12-05T12:22:58.363Z","source":{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/c6dc958c69"},"verification_status":"corroborated","related_sources":[{"id":"demo-beta","name":"DEMO Beta Samachar (fictional)","tier":"medium","url":"https://beta.example.org/demo/31b381d9f0","headline":"[डेमो] काल्पनिक डेमो राज्य विधानसभा ने मॉडल जल बंटवारा विधेयक पारित किया","published_at":"2026-12-05T11:47:58.355Z","independent_group":"beta.example.org"}],"entities":{"people":[],"parties":["Demo Party A"],"organizations":["Demo State Assembly"],"locations":["Demo City"]},"states":["Demo State"],"topics":["state_politics","parliament_government"],"urgency":"routine","sentiment":"positive","ministries":[],"source_languages":["en","hi"],"key_points":[],"why_it_matters":"Demonstrates how a corroborated legislative flash is displayed.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261205-demo-demo-party-names-state-unit-078c28","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Demo Party B names new state unit chief, says party statement","summary_en":"Demo Party B announced a new chief for its Demo State unit, according to a party statement reported by the fictional Gamma Times. Sample text only.","original_headline":"[DEMO] Fictional Demo Party B names new state unit chief","original_language":"en","published_at":"2026-12-05T10:47:58.355Z","event_at":null,"updated_at":"2026-12-05T12:22:58.365Z","source":{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/10a32f7fba"},"verification_status":"unverified_single_source","related_sources":[],"entities":{"people":["Demo Person One"],"parties":["Demo Party B"],"organizations":[],"locations":[]},"states":["Demo State"],"topics":["parties_leaders"],"urgency":"routine","sentiment":"neutral","ministries":[],"source_languages":["en"],"key_points":[],"why_it_matters":"Example of a single-source, unverified organisational update.","caveat":null,"revision":1,"is_demo":true,"ai_generated":true},{"event_key":"20261205-demo-election-body-schedules-fictional-bypoll-88f2dd","status":"published","politics_relevance":0.9,"headline_en":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","summary_en":"A fictional election body scheduled a bypoll for Demo Constituency, according to a wire report carried by two demo outlets. Sample text only.","original_headline":"[DEMO] Election body schedules fictional bypoll in Demo Constituency (PTI)","original_language":"en","published_at":"2026-12-05T10:12:58.355Z","event_at":null,"updated_at":"2026-12-05T12:22:58.377Z","source":{"id":"demo-alpha","name":"DEMO Alpha Gazette (fictional)","tier":"high","url":"https://alpha.example.org/demo/59f4b97aff","author":"PTI"},"verification_status":"unverified_single_source","related_sources":[{"id":"demo-gamma","name":"DEMO Gamma Times (fictional)","tier":"high","url":"https://gamma.example.org/demo/a533633244","author":"PTI","headline":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","published_at":"2026-12-05T10:17:58.355Z","independent_group":"wire:PTI"}],"entities":{"people":[],"parties":[],"organizations":["Demo Election Body"],"locations":["Demo Constituency"]},"states":["Demo State"],"topics":["elections"],"urgency":"routine","sentiment":"neutral","ministries":[],"source_languages":["en"],"key_points":[],"why_it_matters":"Shows that two outlets carrying the same wire copy count as one source.","caveat":"Multiple outlets carry the same PTI wire report; this is not independent corroboration.","revision":1,"is_demo":true,"ai_generated":true}],
+  revisions: {"20261205-demo-fictional-coalition-talks-announced-between-a41f94":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:22:58.380Z","headline_en":"[DEMO] Fictional coalition talks announced between Demo Party A and Demo Party C","verification_status":"corroborated","status":"published"}],"20261205-demo-protest-fictional-demo-town-tension-e56a7d":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:22:58.378Z","headline_en":"[DEMO] Protest reported in fictional Demo Town; tension claimed by one outlet","verification_status":"unverified_single_source","status":"published"}],"20261205-demo-demo-state-assembly-passes-fictional-939c02":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:22:58.363Z","headline_en":"[DEMO] Demo State assembly passes fictional Model Water Sharing Bill","verification_status":"corroborated","status":"published"}],"20261205-demo-demo-party-names-state-unit-078c28":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:22:58.365Z","headline_en":"[DEMO] Demo Party B names new state unit chief, says party statement","verification_status":"unverified_single_source","status":"published"}],"20261205-demo-election-body-schedules-fictional-bypoll-88f2dd":[{"revision":1,"reason":"demo_seed","actor":"seed","model":null,"created_at":"2026-12-05T12:22:58.377Z","headline_en":"[DEMO] Election body schedules fictional bypoll in Demo Constituency","verification_status":"unverified_single_source","status":"published"}]},
   social: {"accounts":[{"platform":"x","handle":"INCIndia","x_user_id":"1153045459","name":"Indian National Congress","party":"INC"},{"platform":"x","handle":"AamAadmiParty","x_user_id":"711694309","name":"Aam Aadmi Party","party":"AAP"}],"posts":[]},
 };
 // ───────────────────────────────────────────────────────────────────────
@@ -206,6 +258,8 @@ const DATA = {
     officially_confirmed: 'Officially confirmed — official record attached', disputed: 'Disputed — credible sources conflict',
   };
   const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
+  const VIEWS = [['all', 'News'], ['social', 'Social'], ['briefing', 'Briefing'], ['trends', 'Trends'], ['regional', 'Regional']];
+  const VIEW_LOADERS = {};
   const FILTER_KEYS = ['q', 'sentiment', 'stance', 'ministry', 'party', 'state', 'from', 'to', 'watch'];
   const STANCE_LABEL = { favourable: 'Favourable to Govt', unfavourable: 'Unfavourable to Govt', neutral: 'Neutral on Govt', not_applicable: 'Govt not involved' };
   const KEEP_DAYS = 90;
@@ -215,7 +269,7 @@ const DATA = {
   // ── Minimal .xlsx writer (no libraries): one sheet, bold frozen header, filters, wrapped text. ──
   const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-  function zip(files) {
+  function zip(files, type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
     const enc = new TextEncoder(); const parts = []; const central = []; let off = 0;
     for (const [name, text] of files) {
       const nb = enc.encode(name), db = enc.encode(text), crc = crc32(db);
@@ -232,7 +286,7 @@ const DATA = {
     const end = new DataView(new ArrayBuffer(22));
     [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, csize, 4], [16, off, 4], [20, 0, 2]]
       .forEach(([o, v, s]) => (s === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true)));
-    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type });
   }
   const xesc = (v) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').slice(0, 32000);
   const colName = (i) => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
@@ -259,16 +313,16 @@ const DATA = {
   function downloadExcel(flashes) {
     const when = (f) => f.published_at || f.updated_at;
     const list = [...flashes].sort((a, b) => (Date.parse(when(b)) || 0) - (Date.parse(when(a)) || 0));
-    const headers = ['Date (IST)', 'Time (IST)', 'Headline', 'Summary', 'Key points', 'Publisher', 'Author', 'Also reported by', 'Verification', 'Sentiment', 'Urgency', 'Topics', 'States', 'Parties', 'People', 'Original headline', 'Language', 'Link'];
+    const headers = ['Date (IST)', 'Time (IST)', 'Headline', 'Summary', 'Key points', 'Publisher', 'Author', 'Also reported by', 'Verification', 'Sentiment (event)', 'Coverage of Govt', 'Ministries', 'Urgency', 'Topics', 'States', 'Parties', 'People', 'Original headline', 'Language', 'Link'];
     const rows = list.map((f) => [
       when(f) ? istDate(new Date(when(f))) : '', when(f) ? istTime(when(f)) : '', f.headline_en, f.summary_en,
       (f.key_points || []).map((k) => `• ${k}`).join('\n'), f.source?.name, f.source?.author || '',
       (f.related_sources || []).map((s) => s.name).filter((v, i, a) => a.indexOf(v) === i).join(', '),
-      VER_TEXT[f.verification_status] || f.verification_status || '', f.sentiment || 'neutral', f.urgency || '',
+      VER_TEXT[f.verification_status] || f.verification_status || '', f.sentiment || 'neutral', f.govt_stance ? STANCE_LABEL[f.govt_stance] : '', (f.ministries || []).join(', '), f.urgency || '',
       (f.topics || []).map((t) => t.replace(/_/g, ' ')).join(', '), (f.states || []).join(', '), (f.entities?.parties || []).join(', '),
       (f.entities?.people || []).join(', '), f.original_headline !== f.headline_en ? f.original_headline : '', f.original_language || '', f.source?.url || '',
     ]);
-    const blob = xlsx(headers, rows, [11, 8, 50, 60, 70, 22, 20, 28, 16, 11, 11, 24, 18, 18, 28, 40, 9, 9], headers.length - 1);
+    const blob = xlsx(headers, rows, [11, 8, 50, 60, 70, 22, 20, 28, 16, 12, 20, 22, 11, 24, 18, 18, 28, 40, 9, 9], headers.length - 1);
     const from = state.filters.from || (list.length ? istDate(new Date(when(list[list.length - 1]))) : istDate(new Date()));
     const to = state.filters.to || (list.length ? istDate(new Date(when(list[0]))) : istDate(new Date()));
     const a = document.createElement('a');
@@ -467,7 +521,7 @@ const DATA = {
     const p = new URLSearchParams(location.search);
     state.filters = {};
     for (const k of FILTER_KEYS) if (p.get(k)) state.filters[k] = p.get(k);
-    state.view = p.get('view') === 'social' ? 'social' : 'all';
+    state.view = VIEWS.some(([v]) => v === p.get('view')) ? p.get('view') : 'all';
     state.socialHandle = p.get('account') || '';
   }
   function writeUrl() {
@@ -571,7 +625,8 @@ const DATA = {
         strong ? h('p', { class: 'caution' }, (f.caveat || '').split(/(?<=\.)\s+/).filter((x) => !/Automated summary unavailable|Publication time unknown|English translation pending|replaced with the fetch time|UNVERIFIED high-stakes/i.test(x)).join(' ')) : null,
         f.key_points?.length ? h('details', { class: 'kp', open: detail || null }, h('summary', {}, 'Summary'),
           h('ul', { class: 'points' }, ...f.key_points.map((k) => h('li', {}, k)))) : null,
-        detail ? more : h('details', {}, h('summary', {}, 'Details'), more)));
+        detail ? more : h('details', {}, h('summary', {}, 'Details'), more),
+        h('button', { type: 'button', class: 'addb', 'aria-pressed': String(basket.has(f.event_key)), onclick: (e) => toggleBasket(f, e.currentTarget) }, basket.has(f.event_key) ? '✓ In brief' : '+ Add to brief')));
   }
 
   // ── Search and sentiment (News) / views ──
@@ -580,14 +635,14 @@ const DATA = {
     const seg = (key, current, options) => h('div', { class: 'seg', role: 'group' }, ...options.map(([v, l]) =>
       h('button', { type: 'button', 'aria-pressed': String((current || '') === v), onclick: () => setFilter(key, v) }, l)));
     return h('form', { class: 'controls', role: 'search', onsubmit: (e) => e.preventDefault() },
-      state.view === 'social' ? null : h('div', { class: 'searchline' },
+      state.view !== 'all' ? null : h('div', { class: 'searchline' },
         h('input', { type: 'search', 'aria-label': 'Search', placeholder: 'Search political news', value: state.filters.q || '', maxlength: '100',
           oninput: (e) => { clearTimeout(t); t = setTimeout(() => setFilter('q', e.target.value.trim()), 350); } })),
-      state.view === 'social' ? null : dateControls(),
+      state.view !== 'all' ? null : dateControls(),
       h('div', { class: 'bar' },
         h('div', { class: 'seg views', role: 'group', 'aria-label': 'View' },
           h('button', { type: 'button', 'aria-pressed': String(state.view === 'all'), onclick: () => { state.view = 'all'; render(); } }, 'News'),
-          h('button', { type: 'button', 'aria-pressed': String(state.view === 'social'), onclick: () => { state.view = 'social'; render(); } }, 'Social')),
+          ...VIEWS.filter(([v]) => v !== 'all').map(([v, label]) => h('button', { type: 'button', 'aria-pressed': String(state.view === v), onclick: () => { state.view = v; render(); } }, label))),
         state.view !== 'all' ? null : h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Sentiment'),
           seg('sentiment', state.filters.sentiment, [['', 'All'], ['positive', 'Positive'], ['neutral', 'Neutral'], ['negative', 'Negative']]))),
       state.view !== 'all' ? null : h('div', { class: 'bar bar2' },
@@ -720,12 +775,269 @@ const DATA = {
       h('main', {},
         controls(),
         h('button', { class: 'pill', id: 'pill', hidden: true, onclick: () => { window.scrollTo({ top: 0 }); load(true); } }),
-        state.view === 'social' ? h('div', { id: 'social', 'aria-live': 'polite' }) : h('div', { id: 'list', 'aria-live': 'polite' }),
+        state.view === 'social' ? h('div', { id: 'social', 'aria-live': 'polite' }) : state.view === 'all' ? h('div', { id: 'list', 'aria-live': 'polite' }) : h('div', { id: 'view', 'aria-live': 'polite' }),
         h('button', { class: 'text more', id: 'more', hidden: true, onclick: () => load(false) }, 'Older flashes')),
       footer()));
     if (state.status) applyStatus(state.status); else renderStatus();
-    if (state.view === 'social') loadSocial(); else load(true);
+    renderBasketBar();
+    if (state.view === 'social') loadSocial(); else if (state.view === 'all') load(true); else VIEW_LOADERS[state.view]?.();
   }
+
+  // ── Briefing basket: stories ticked while reading, downloadable as one Word brief (kept in this browser only) ──
+  const BASKET_KEY = 'rw-basket-v1';
+  const basket = (() => { try { return new Map(JSON.parse(localStorage.getItem(BASKET_KEY) || '[]')); } catch { return new Map(); } })();
+  const saveBasket = () => { try { localStorage.setItem(BASKET_KEY, JSON.stringify([...basket])); } catch { /* storage unavailable */ } renderBasketBar(); };
+  function toggleBasket(f, btn) {
+    if (basket.has(f.event_key)) basket.delete(f.event_key); else basket.set(f.event_key, f);
+    if (btn) { const on = basket.has(f.event_key); btn.setAttribute('aria-pressed', String(on)); btn.textContent = on ? '✓ In brief' : '+ Add to brief'; }
+    saveBasket();
+  }
+  function renderBasketBar() {
+    let bar = document.getElementById('basket');
+    if (!basket.size) { bar?.remove(); return; }
+    if (!bar) { bar = h('div', { id: 'basket', class: 'basket', role: 'region', 'aria-label': 'Briefing basket' }); document.body.append(bar); }
+    bar.replaceChildren(h('span', {}, h('b', {}, `${basket.size}`), ` stor${basket.size === 1 ? 'y' : 'ies'} in your brief`),
+      h('button', { type: 'button', class: 'dl', onclick: () => downloadBrief([...basket.values()]) }, 'Download Word'),
+      h('button', { type: 'button', class: 'text', onclick: () => { if (confirm('Remove all stories from your brief?')) { basket.clear(); saveBasket(); document.querySelectorAll('.addb').forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.textContent = '+ Add to brief'; }); } } }, 'Clear'));
+  }
+  function downloadBrief(list) {
+    const esc = (v) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const rels = [];
+    const link = (url, text) => { if (!/^https?:\/\//i.test(url || '')) return `<w:r><w:t xml:space="preserve">${esc(text)}</w:t></w:r>`; const id = `rL${rels.length + 1}`; rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${esc(url)}" TargetMode="External"/>`); return `<w:hyperlink r:id="${id}"><w:r><w:rPr><w:color w:val="1F3A68"/><w:u w:val="single"/></w:rPr><w:t xml:space="preserve">${esc(text)}</w:t></w:r></w:hyperlink>`; };
+    const p = (style, inner) => `<w:p><w:pPr><w:pStyle w:val="${style}"/>${style === 'Bul' ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : ''}</w:pPr>${inner}</w:p>`;
+    const t = (text, rpr = '') => `<w:r>${rpr ? `<w:rPr>${rpr}</w:rPr>` : ''}<w:t xml:space="preserve">${esc(text)}</w:t></w:r>`;
+    const when = (f) => f.published_at || f.updated_at;
+    const sorted = [...list].sort((a, b) => (Date.parse(when(b)) || 0) - (Date.parse(when(a)) || 0));
+    const now = new Intl.DateTimeFormat('en-IN', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date());
+    let body = p('Title', t('Raisina Wire — Briefing note')) + p('Sub', t(`${sorted.length} selected stor${sorted.length === 1 ? 'y' : 'ies'} · prepared ${now} IST`));
+    sorted.forEach((f, i) => {
+      const meta = [f.source?.name + (f.related_sources?.length ? ` + ${f.related_sources.length} more` : ''), when(f) ? `${fmt(when(f))}` : '', VER_LABEL[f.verification_status] && f.verification_status !== 'unverified_single_source' ? VER_LABEL[f.verification_status] : '',
+        f.sentiment ? `Tone: ${f.sentiment}` : '', f.govt_stance && f.govt_stance !== 'not_applicable' ? STANCE_LABEL[f.govt_stance] : '', f.ministries?.length ? f.ministries.join(', ') : ''].filter(Boolean).join(' · ');
+      body += p('H', t(`${i + 1}. ${f.headline_en}`)) + p('Meta', t(meta)) + p('Normal', t(f.summary_en || ''));
+      for (const k of f.key_points || []) body += p('Bul', t(k));
+      if (f.why_it_matters && !/unknown|unavailable/i.test(f.why_it_matters)) body += p('Normal', t('Why it matters: ', '<w:b/>') + t(f.why_it_matters));
+      body += p('Meta', t('Source: ') + link(f.source?.url, f.source?.name || 'Original report'));
+    });
+    body += p('Meta', t('Summaries and coverage ratings are machine-assisted from public reporting; verify against the linked sources.'));
+    const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const st = (id, name, rpr, ppr = '') => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:pPr>${ppr}</w:pPr><w:rPr>${rpr}</w:rPr></w:style>`;
+    const blob = zip([
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+      ['word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`],
+      ['word/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="en-IN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>`
+        + st('Title', 'Title', '<w:b/><w:color w:val="1F3A68"/><w:sz w:val="36"/>') + st('Sub', 'Subtitle', '<w:color w:val="555B66"/>', '<w:spacing w:after="240"/>')
+        + st('H', 'heading 2', '<w:b/><w:color w:val="1F3A68"/><w:sz w:val="24"/>', '<w:keepNext/><w:spacing w:before="280" w:after="40"/><w:outlineLvl w:val="1"/>')
+        + st('Meta', 'Meta', '<w:color w:val="555B66"/><w:sz w:val="18"/>') + st('Bul', 'List Paragraph', '', '<w:ind w:left="360" w:hanging="260"/>') + '</w:styles>'],
+      ['word/numbering.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering ${W}><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="360" w:hanging="260"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`],
+      ['word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rN" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>${rels.join('')}</Relationships>`],
+    ], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `Raisina-Wire-Brief_${istDate(new Date())}.docx`;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  // ── Daily briefing (prepared at 8 AM IST for the previous day; static site files under briefing/) ──
+  VIEW_LOADERS.briefing = async (day) => {
+    const box = document.getElementById('view'); if (!box) return;
+    box.replaceChildren(h('p', { class: 'empty' }, 'Loading…'));
+    let index;
+    try { const r = await fetch(`briefing/index.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error(); index = await r.json(); }
+    catch { box.replaceChildren(h('p', { class: 'empty' }, 'Daily briefings are published on the live site.')); return; }
+    const days = Object.keys(index.days || {});
+    if (!days.length) { box.replaceChildren(h('p', { class: 'empty' }, `The first daily briefing is prepared at ${index.ready_hour_ist || 8} AM IST for the previous day.`)); return; }
+    const d = day && days.includes(day) ? day : days[0];
+    let b;
+    try { const r = await fetch(`briefing/${d}.json`); b = await r.json(); } catch { box.replaceChildren(h('p', { class: 'empty error' }, 'Could not load the briefing.')); return; }
+    const long = new Intl.DateTimeFormat('en-IN', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${d}T12:00:00+05:30`));
+    const a = b.analysis; const s = b.stats;
+    const ul = (items) => h('ul', { class: 'points' }, ...items.map((x) => h('li', {}, x)));
+    const bar = (label, n, total, cls) => h('div', { class: 'sbar' }, h('span', { class: 'sl' }, label),
+      h('span', { class: 'track' }, h('span', { class: `fill ${cls}`, style: `width:${total ? Math.round((n / total) * 100) : 0}%` })), h('span', { class: 'sn' }, `${n}`));
+    box.replaceChildren(h('section', { class: 'brief' },
+      h('div', { class: 'brief-head' },
+        h('div', {}, h('h2', {}, 'Daily Political Briefing'), h('p', { class: 'meta' }, h('span', {}, long), h('span', {}, `${s.stories} stories · ${s.reports} reports`))),
+        h('div', { class: 'brief-actions' },
+          h('select', { 'aria-label': 'Choose day', onchange: (e) => VIEW_LOADERS.briefing(e.target.value) },
+            ...days.map((x) => h('option', { value: x, selected: x === d || null }, new Intl.DateTimeFormat('en-IN', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${x}T12:00:00+05:30`))))),
+          h('a', { class: 'dl', href: `briefing/${d}.docx`, download: `Raisina-Wire-Briefing_${d}.docx` }, 'Download Word'))),
+      a ? [h('h3', {}, 'Executive summary'), ul(a.executive_summary),
+        h('h3', {}, 'Top developments'),
+        ...a.top_developments.map((t, i) => h('div', { class: 'dev' }, h('h4', {}, `${i + 1}. ${t.title}`), h('p', {}, t.what_happened),
+          h('p', {}, h('b', {}, 'Why it matters: '), t.why_it_matters), t.watch ? h('p', {}, h('b', {}, 'Watch: '), t.watch) : null,
+          t.stories?.length ? h('p', { class: 'meta' }, ...t.stories.map((x) => h('span', {}, ext(x.url, x.outlet || 'Report')))) : null)),
+        h('h3', {}, 'Coverage of the Union Government'), h('p', {}, a.government_coverage.summary)]
+        : h('p', { class: 'meta' }, 'Automated analysis was unavailable for this edition; key statistics and the most-reported stories are below.'),
+      h('div', { class: 'bars' },
+        ...['favourable', 'neutral', 'unfavourable'].map((k) => bar(STANCE_LABEL[k].replace(' to Govt', '').replace(' on Govt', ''), s.stance[k], s.stance_rated, `st-${k}`))),
+      s.stance_rated < s.stories ? h('p', { class: 'meta' }, `Rated for ${s.stance_rated} of ${s.stories} stories.`) : null,
+      a && a.government_coverage.favourable_themes.length ? [h('h4', {}, 'Favourable themes'), ul(a.government_coverage.favourable_themes)] : null,
+      a && a.government_coverage.critical_themes.length ? [h('h4', {}, 'Critical themes'), ul(a.government_coverage.critical_themes)] : null,
+      a && a.opposition.length ? [h('h3', {}, 'Opposition'), ...a.opposition.map((o) => h('p', {}, h('b', {}, `${o.party}: `), o.summary))] : null,
+      a && a.states.length ? [h('h3', {}, 'States'), ...a.states.map((o) => h('p', {}, h('b', {}, `${o.state}: `), o.summary))] : null,
+      a && a.regional_press ? [h('h3', {}, 'Regional-language press'), h('p', {}, a.regional_press)] : null,
+      a && a.what_to_watch.length ? [h('h3', {}, 'What to watch today'), ul(a.what_to_watch)] : null,
+      h('h3', {}, 'Most-reported stories'),
+      ...b.top_stories.slice(0, 10).map((t) => h('div', { class: 'dev' }, h('h4', {}, ext(t.url, t.headline)),
+        h('p', { class: 'meta' }, h('span', {}, t.outlet + (t.also ? ` +${t.also}` : '')), h('span', {}, `Tone: ${t.tone}`), t.stance ? h('span', {}, STANCE_LABEL[t.stance]) : null))),
+    ));
+  };
+
+  // ── Trends: coverage of the Union Government and party mentions over 7/30/90 days (from trends.json) ──
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const sv = (tag, attrs, ...kids) => { const el = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== undefined) el.setAttribute(k, v); for (const c of kids.flat()) if (c) el.append(c instanceof Node ? c : document.createTextNode(String(c))); return el; };
+  const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'];
+  const DIV = { favourable: '#257de0', unfavourable: '#ec4647' };
+  const shortDate = (d) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: TZ }).format(new Date(`${d}T12:00:00+05:30`));
+  const niceMax = (m) => { if (m <= 5) return 5; const p = 10 ** Math.floor(Math.log10(m)); const n = m / p; return (n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
+  function tipBox(box) { let t = box.querySelector('.tip'); if (!t) { t = h('div', { class: 'tip', role: 'status' }); box.append(t); } return t; }
+  function showTip(box, x, y, lines) {
+    const t = tipBox(box); t.replaceChildren(...lines.map((l, i) => h('div', { class: i ? '' : 'tt' }, ...[].concat(l)))); t.hidden = false;
+    const r = box.getBoundingClientRect(); const w = t.offsetWidth;
+    t.style.left = `${Math.max(0, Math.min(x + 12, r.width - w - 4))}px`; t.style.top = `${Math.max(0, y - 10)}px`;
+  }
+  const hideTip = (box) => { const t = box.querySelector('.tip'); if (t) t.hidden = true; };
+  const legendEl = (items) => h('div', { class: 'legend' }, ...items.map(([label, color]) => h('span', {}, h('i', { style: `background:${color}` }), label)));
+  const dataTable = (head, rows) => h('details', { class: 'tbl' }, h('summary', {}, 'Data table'),
+    h('table', {}, h('thead', {}, h('tr', {}, ...head.map((x) => h('th', {}, x)))), h('tbody', {}, ...rows.map((r) => h('tr', {}, ...r.map((x) => h('td', {}, x)))))));
+
+  function stanceChart(days, width) {
+    const W = width, H = 230, L = 34, R = 8, T = 10, B = 26, mid = T + (H - T - B) / 2;
+    const m = niceMax(Math.max(1, ...days.flatMap((d) => [d.stance.favourable || 0, d.stance.unfavourable || 0])));
+    const y = (v) => ((H - T - B) / 2) * (v / m);
+    const band = (W - L - R) / days.length, bw = Math.max(3, Math.min(18, band * 0.62));
+    const wrap = h('div', { class: 'chart' });
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Favourable and unfavourable coverage of the Union Government per day' });
+    for (const v of (Number.isInteger(m / 2) ? [m, m / 2, 0, -m / 2, -m] : [m, 0, -m])) {
+      svg.append(sv('line', { x1: L, x2: W - R, y1: mid - y(v), y2: mid - y(v), class: v === 0 ? 'axis' : 'grid' }),
+        sv('text', { x: L - 6, y: mid - y(v) + 4, class: 'tick', 'text-anchor': 'end' }, String(Math.abs(Math.round(v)))));
+    }
+    const rr = (x, top, w, hgt, up) => { const r = Math.min(4, w / 2, hgt); if (hgt <= 0) return ''; return up
+      ? `M${x},${top + hgt}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${top + hgt}Z`
+      : `M${x},${top}V${top + hgt - r}Q${x},${top + hgt} ${x + r},${top + hgt}H${x + w - r}Q${x + w},${top + hgt} ${x + w},${top + hgt - r}V${top}Z`; };
+    const every = Math.ceil(days.length / Math.max(2, Math.floor((W - L) / 70)));
+    days.forEach((d, i) => {
+      const x = L + i * band + (band - bw) / 2; const f = d.stance.favourable || 0, u = d.stance.unfavourable || 0;
+      if (f) svg.append(sv('path', { d: rr(x, mid - y(f) - 1, bw, y(f), true), fill: DIV.favourable }));
+      if (u) svg.append(sv('path', { d: rr(x, mid + 1, bw, y(u), false), fill: DIV.unfavourable }));
+      if (i % every === 0 || i === days.length - 1) svg.append(sv('text', { x: L + i * band + band / 2, y: H - 8, class: 'tick', 'text-anchor': 'middle' }, shortDate(d.date)));
+      const hit = sv('rect', { x: L + i * band, y: T, width: band, height: H - T - B, fill: 'transparent', tabindex: '0' });
+      const show = (ev) => { const r = wrap.getBoundingClientRect(); const px = ev.clientX ? ev.clientX - r.left : L + i * band; showTip(wrap, px, ev.clientY ? ev.clientY - r.top : mid,
+        [shortDate(d.date), [h('i', { class: 'sw', style: `background:${DIV.favourable}` }), `Favourable ${f}`], [h('i', { class: 'sw', style: `background:${DIV.unfavourable}` }), `Unfavourable ${u}`], `Neutral ${d.stance.neutral || 0} · Stories ${d.stories}`]); };
+      hit.addEventListener('mousemove', show); hit.addEventListener('focus', show); hit.addEventListener('mouseleave', () => hideTip(wrap)); hit.addEventListener('blur', () => hideTip(wrap));
+      svg.append(hit);
+    });
+    svg.append(sv('text', { x: L + 4, y: T + 10, class: 'ann' }, 'Favourable ↑'), sv('text', { x: L + 4, y: H - B - 6, class: 'ann' }, 'Unfavourable ↓'));
+    wrap.append(svg);
+    return wrap;
+  }
+
+  function partyChart(days, parties, width) {
+    const W = width, H = 240, L = 34, R = 92, T = 12, B = 26;
+    const m = niceMax(Math.max(1, ...days.flatMap((d) => parties.map((p) => d.parties[p] || 0))));
+    const x = (i) => L + (days.length === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (days.length - 1));
+    const y = (v) => H - B - ((H - T - B) * v) / m;
+    const wrap = h('div', { class: 'chart' });
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Stories mentioning each party per day' });
+    for (const v of (Number.isInteger(m / 2) ? [0, m / 2, m] : [0, m])) svg.append(sv('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v ? 'grid' : 'axis' }), sv('text', { x: L - 6, y: y(v) + 4, class: 'tick', 'text-anchor': 'end' }, String(Math.round(v))));
+    const every = Math.ceil(days.length / Math.max(2, Math.floor((W - L - R) / 70)));
+    days.forEach((d, i) => { if (i % every === 0 || i === days.length - 1) svg.append(sv('text', { x: x(i), y: H - 8, class: 'tick', 'text-anchor': 'middle' }, shortDate(d.date))); });
+    const ends = [];
+    parties.forEach((p, k) => {
+      const pts = days.map((d, i) => [x(i), y(d.parties[p] || 0)]);
+      svg.append(sv('path', { d: pts.map(([a, b], i) => `${i ? 'L' : 'M'}${a.toFixed(1)},${b.toFixed(1)}`).join(''), fill: 'none', stroke: SERIES[k], 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      if (days.length === 1) svg.append(sv('circle', { cx: pts[0][0], cy: pts[0][1], r: 4, fill: SERIES[k] }));
+      ends.push({ p, k, y: pts[pts.length - 1][1] });
+    });
+    ends.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+    for (const e of ends) svg.append(sv('circle', { cx: W - R, cy: y(days[days.length - 1].parties[e.p] || 0), r: 3, fill: SERIES[e.k] }), sv('text', { x: W - R + 8, y: e.y + 4, class: 'dl-label' }, e.p));
+    const cross = sv('line', { x1: 0, x2: 0, y1: T, y2: H - B, class: 'cross', visibility: 'hidden' });
+    svg.append(cross);
+    const hit = sv('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: 'transparent' });
+    const move = (ev) => {
+      const r = svg.getBoundingClientRect(); const px = ((ev.clientX - r.left) * W) / r.width;
+      const i = Math.max(0, Math.min(days.length - 1, Math.round(((px - L) / (W - L - R)) * (days.length - 1))));
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+      const wr = wrap.getBoundingClientRect();
+      showTip(wrap, ev.clientX - wr.left, ev.clientY - wr.top, [shortDate(days[i].date), ...parties.map((p, k) => [h('i', { class: 'sw', style: `background:${SERIES[k]}` }), `${p} ${days[i].parties[p] || 0}`])]);
+    };
+    hit.addEventListener('mousemove', move); hit.addEventListener('mouseleave', () => { cross.setAttribute('visibility', 'hidden'); hideTip(wrap); });
+    svg.append(hit); wrap.append(svg);
+    return wrap;
+  }
+
+  VIEW_LOADERS.trends = async () => {
+    const box = document.getElementById('view'); if (!box) return;
+    box.replaceChildren(h('p', { class: 'empty' }, 'Loading…'));
+    let all;
+    try { const r = await fetch(`trends.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error(); all = (await r.json()).days || []; }
+    catch { box.replaceChildren(h('p', { class: 'empty' }, 'Trends are published on the live site.')); return; }
+    const range = state.trendRange || 30;
+    const cut = istDate(new Date(Date.now() - (range - 1) * 86400_000)), prevCut = istDate(new Date(Date.now() - (2 * range - 1) * 86400_000));
+    const days = all.filter((d) => d.date >= cut), prev = all.filter((d) => d.date >= prevCut && d.date < cut);
+    const sum = (list, f) => list.reduce((a, d) => a + f(d), 0);
+    const totals = (list, key) => { const m = {}; for (const d of list) for (const [k, v] of Object.entries(d[key] || {})) m[k] = (m[k] || 0) + v; return m; };
+    const width = Math.max(300, Math.min(880, box.clientWidth || 700));
+    const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Range' }, ...[7, 30, 90].map((n) => h('button', { type: 'button', 'aria-pressed': String(range === n), onclick: () => { state.trendRange = n; VIEW_LOADERS.trends(); } }, `${n} days`)));
+    if (!days.length) { box.replaceChildren(h('div', { class: 'trend-head' }, h('h2', {}, 'Coverage trends'), seg), h('p', { class: 'empty' }, 'No data for this period yet.')); return; }
+    const rated = sum(days, (d) => (d.stance.favourable || 0) + (d.stance.unfavourable || 0) + (d.stance.neutral || 0));
+    const pctOf = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+    const fav = sum(days, (d) => d.stance.favourable || 0), unf = sum(days, (d) => d.stance.unfavourable || 0);
+    const pRated = sum(prev, (d) => (d.stance.favourable || 0) + (d.stance.unfavourable || 0) + (d.stance.neutral || 0));
+    const delta = (now, before) => (before === null ? '' : now === before ? ' · no change' : ` · ${now > before ? '+' : '−'}${Math.abs(now - before)} pts vs previous ${range} days`);
+    const prevFav = pRated ? pctOf(sum(prev, (d) => d.stance.favourable || 0), pRated) : null, prevUnf = pRated ? pctOf(sum(prev, (d) => d.stance.unfavourable || 0), pRated) : null;
+    const partyTotals = totals(days, 'parties');
+    const parties = Object.entries(partyTotals).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([p]) => p);
+    const people = totals(days, 'people'), peoplePrev = totals(prev, 'people');
+    const ministries = totals(days, 'ministries');
+    const tile = (label, value, sub) => h('div', { class: 'tile' }, h('div', { class: 'tl' }, label), h('div', { class: 'tv' }, value), sub ? h('div', { class: 'ts' }, sub) : null);
+    box.replaceChildren(h('section', { class: 'trends' },
+      h('div', { class: 'trend-head' }, h('h2', {}, 'Coverage trends'), seg),
+      days.length < range ? h('p', { class: 'meta' }, `History so far: ${days.length} day${days.length > 1 ? 's' : ''} (the archive builds up to 90 days).`) : null,
+      h('div', { class: 'tiles' },
+        tile('Stories', String(sum(days, (d) => d.stories)), `${shortDate(days[0].date)} – ${shortDate(days[days.length - 1].date)}`),
+        tile('Favourable to Govt', `${pctOf(fav, rated)}%`, `${fav} of ${rated} rated${delta(pctOf(fav, rated), prevFav)}`),
+        tile('Unfavourable to Govt', `${pctOf(unf, rated)}%`, `${unf} of ${rated} rated${delta(pctOf(unf, rated), prevUnf)}`)),
+      h('h3', {}, 'Coverage of the Union Government, per day'),
+      legendEl([['Favourable', DIV.favourable], ['Unfavourable', DIV.unfavourable]]),
+      stanceChart(days, width),
+      dataTable(['Date', 'Favourable', 'Neutral', 'Unfavourable', 'Stories'], days.map((d) => [shortDate(d.date), d.stance.favourable || 0, d.stance.neutral || 0, d.stance.unfavourable || 0, d.stories])),
+      parties.length ? [h('h3', {}, 'Stories mentioning each party, per day'), legendEl(parties.map((p, k) => [p, SERIES[k]])), partyChart(days, parties, width),
+        dataTable(['Date', ...parties], days.map((d) => [shortDate(d.date), ...parties.map((p) => d.parties[p] || 0)]))] : null,
+      h('div', { class: 'cols2' },
+        h('div', {}, h('h3', {}, 'Most-mentioned people'), h('table', { class: 'rank' }, h('thead', {}, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Stories'), h('th', {}, `Prev. ${range}d`))),
+          h('tbody', {}, ...Object.entries(people).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', {}, v), h('td', {}, peoplePrev[n] || 0)))))),
+        h('div', {}, h('h3', {}, 'Ministries in the news'), Object.keys(ministries).length ? h('table', { class: 'rank' }, h('thead', {}, h('tr', {}, h('th', {}, 'Ministry'), h('th', {}, 'Stories'))),
+          h('tbody', {}, ...Object.entries(ministries).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', {}, v))))) : h('p', { class: 'meta' }, 'Ministry tags start from 5 Dec 2026.'))),
+    ));
+  };
+
+  // ── Regional-language pulse: what each language's press is leading with on a given day ──
+  const LANG_ORDER = ['hi', 'ta', 'bn', 'ml', 'te', 'kn', 'mr', 'gu', 'pa', 'or', 'ur', 'en'];
+  const storyWeight = (f) => 1 + (f.related_sources?.length || 0) * 1.5 + (f.urgency === 'breaking' ? 4 : f.urgency === 'developing' ? 2 : 0);
+  VIEW_LOADERS.regional = async () => {
+    const box = document.getElementById('view'); if (!box) return;
+    const today = istDate(new Date());
+    const day = state.regionalDay || today;
+    box.replaceChildren(h('p', { class: 'empty' }, 'Loading…'));
+    let flashes;
+    try { flashes = (await api(`/api/flashes?${new URLSearchParams({ from: day, to: day, limit: 500 })}`)).flashes; } catch (e) { box.replaceChildren(h('p', { class: 'empty error' }, `Could not load (${e.message}).`)); return; }
+    const byLang = new Map();
+    for (const f of flashes) { const l = f.original_language || 'en'; if (!byLang.has(l)) byLang.set(l, []); byLang.get(l).push(f); }
+    const langs = [...byLang.keys()].sort((a, b) => (LANG_ORDER.indexOf(a) + 99) % 99 - (LANG_ORDER.indexOf(b) + 99) % 99);
+    const regionalOnly = flashes.filter((f) => f.source_languages?.length && !f.source_languages.includes('en')).sort((a, b) => storyWeight(b) - storyWeight(a));
+    const item = (f) => h('li', {}, ext(f.source?.url, f.headline_en), h('div', { class: 'meta' }, h('span', {}, f.source?.name + (f.related_sources?.length ? ` +${f.related_sources.length}` : '')), f.published_at ? h('span', {}, hm(f.published_at)) : null,
+      f.govt_stance === 'favourable' || f.govt_stance === 'unfavourable' ? h('span', { class: `stance s-${f.govt_stance}` }, f.govt_stance === 'favourable' ? 'Govt +' : 'Govt −') : null));
+    box.replaceChildren(h('section', { class: 'regional' },
+      h('div', { class: 'trend-head' }, h('h2', {}, 'Regional-language pulse'),
+        h('label', { class: 'date' }, h('input', { type: 'date', value: day, max: today, min: istDate(new Date(Date.now() - (KEEP_DAYS - 1) * 86400_000)), 'aria-label': 'Day', onchange: (e) => { state.regionalDay = e.target.value || today; VIEW_LOADERS.regional(); } }))),
+      h('p', { class: 'meta' }, `${flashes.length} stories · ${langs.map((l) => `${LANG_LABEL[l] || l} ${byLang.get(l).length}`).join(' · ')}`),
+      regionalOnly.length ? [h('h3', {}, 'Only in the regional-language press'), h('p', { class: 'meta' }, 'Stories no English outlet in our sources carried (from 5 Dec 2026).'), h('ol', { class: 'rlist' }, ...regionalOnly.slice(0, 8).map(item))] : null,
+      h('div', { class: 'langs' }, ...langs.map((l) => h('div', { class: 'lang' }, h('h3', {}, `${LANG_LABEL[l] || l} press`, h('span', { class: 'cnt' }, ` ${byLang.get(l).length}`)),
+        h('ol', { class: 'rlist' }, ...byLang.get(l).sort((a, b) => storyWeight(b) - storyWeight(a)).slice(0, 6).map(item))))),
+    ));
+  };
 
   // ── Social: official party posts (X), rendered with X's official embed ──
   let xScript = null;

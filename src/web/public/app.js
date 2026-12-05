@@ -14,6 +14,8 @@
     officially_confirmed: 'Officially confirmed — official record attached', disputed: 'Disputed — credible sources conflict',
   };
   const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
+  const VIEWS = [['all', 'News'], ['social', 'Social'], ['briefing', 'Briefing'], ['trends', 'Trends'], ['regional', 'Regional']];
+  const VIEW_LOADERS = {};
   const FILTER_KEYS = ['q', 'sentiment', 'stance', 'ministry', 'party', 'state', 'from', 'to', 'watch'];
   const STANCE_LABEL = { favourable: 'Favourable to Govt', unfavourable: 'Unfavourable to Govt', neutral: 'Neutral on Govt', not_applicable: 'Govt not involved' };
   const KEEP_DAYS = 90;
@@ -23,7 +25,7 @@
   // ── Minimal .xlsx writer (no libraries): one sheet, bold frozen header, filters, wrapped text. ──
   const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-  function zip(files) {
+  function zip(files, type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
     const enc = new TextEncoder(); const parts = []; const central = []; let off = 0;
     for (const [name, text] of files) {
       const nb = enc.encode(name), db = enc.encode(text), crc = crc32(db);
@@ -40,7 +42,7 @@
     const end = new DataView(new ArrayBuffer(22));
     [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, csize, 4], [16, off, 4], [20, 0, 2]]
       .forEach(([o, v, s]) => (s === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true)));
-    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type });
   }
   const xesc = (v) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').slice(0, 32000);
   const colName = (i) => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
@@ -137,7 +139,7 @@
     const p = new URLSearchParams(location.search);
     state.filters = {};
     for (const k of FILTER_KEYS) if (p.get(k)) state.filters[k] = p.get(k);
-    state.view = p.get('view') === 'social' ? 'social' : 'all';
+    state.view = VIEWS.some(([v]) => v === p.get('view')) ? p.get('view') : 'all';
     state.socialHandle = p.get('account') || '';
   }
   function writeUrl() {
@@ -241,7 +243,8 @@
         strong ? h('p', { class: 'caution' }, (f.caveat || '').split(/(?<=\.)\s+/).filter((x) => !/Automated summary unavailable|Publication time unknown|English translation pending|replaced with the fetch time|UNVERIFIED high-stakes/i.test(x)).join(' ')) : null,
         f.key_points?.length ? h('details', { class: 'kp', open: detail || null }, h('summary', {}, 'Summary'),
           h('ul', { class: 'points' }, ...f.key_points.map((k) => h('li', {}, k)))) : null,
-        detail ? more : h('details', {}, h('summary', {}, 'Details'), more)));
+        detail ? more : h('details', {}, h('summary', {}, 'Details'), more),
+        h('button', { type: 'button', class: 'addb', 'aria-pressed': String(basket.has(f.event_key)), onclick: (e) => toggleBasket(f, e.currentTarget) }, basket.has(f.event_key) ? '✓ In brief' : '+ Add to brief')));
   }
 
   // ── Search and sentiment (News) / views ──
@@ -250,14 +253,14 @@
     const seg = (key, current, options) => h('div', { class: 'seg', role: 'group' }, ...options.map(([v, l]) =>
       h('button', { type: 'button', 'aria-pressed': String((current || '') === v), onclick: () => setFilter(key, v) }, l)));
     return h('form', { class: 'controls', role: 'search', onsubmit: (e) => e.preventDefault() },
-      state.view === 'social' ? null : h('div', { class: 'searchline' },
+      state.view !== 'all' ? null : h('div', { class: 'searchline' },
         h('input', { type: 'search', 'aria-label': 'Search', placeholder: 'Search political news', value: state.filters.q || '', maxlength: '100',
           oninput: (e) => { clearTimeout(t); t = setTimeout(() => setFilter('q', e.target.value.trim()), 350); } })),
-      state.view === 'social' ? null : dateControls(),
+      state.view !== 'all' ? null : dateControls(),
       h('div', { class: 'bar' },
         h('div', { class: 'seg views', role: 'group', 'aria-label': 'View' },
           h('button', { type: 'button', 'aria-pressed': String(state.view === 'all'), onclick: () => { state.view = 'all'; render(); } }, 'News'),
-          h('button', { type: 'button', 'aria-pressed': String(state.view === 'social'), onclick: () => { state.view = 'social'; render(); } }, 'Social')),
+          ...VIEWS.filter(([v]) => v !== 'all').map(([v, label]) => h('button', { type: 'button', 'aria-pressed': String(state.view === v), onclick: () => { state.view = v; render(); } }, label))),
         state.view !== 'all' ? null : h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Sentiment'),
           seg('sentiment', state.filters.sentiment, [['', 'All'], ['positive', 'Positive'], ['neutral', 'Neutral'], ['negative', 'Negative']]))),
       state.view !== 'all' ? null : h('div', { class: 'bar bar2' },
@@ -390,12 +393,269 @@
       h('main', {},
         controls(),
         h('button', { class: 'pill', id: 'pill', hidden: true, onclick: () => { window.scrollTo({ top: 0 }); load(true); } }),
-        state.view === 'social' ? h('div', { id: 'social', 'aria-live': 'polite' }) : h('div', { id: 'list', 'aria-live': 'polite' }),
+        state.view === 'social' ? h('div', { id: 'social', 'aria-live': 'polite' }) : state.view === 'all' ? h('div', { id: 'list', 'aria-live': 'polite' }) : h('div', { id: 'view', 'aria-live': 'polite' }),
         h('button', { class: 'text more', id: 'more', hidden: true, onclick: () => load(false) }, 'Older flashes')),
       footer()));
     if (state.status) applyStatus(state.status); else renderStatus();
-    if (state.view === 'social') loadSocial(); else load(true);
+    renderBasketBar();
+    if (state.view === 'social') loadSocial(); else if (state.view === 'all') load(true); else VIEW_LOADERS[state.view]?.();
   }
+
+  // ── Briefing basket: stories ticked while reading, downloadable as one Word brief (kept in this browser only) ──
+  const BASKET_KEY = 'rw-basket-v1';
+  const basket = (() => { try { return new Map(JSON.parse(localStorage.getItem(BASKET_KEY) || '[]')); } catch { return new Map(); } })();
+  const saveBasket = () => { try { localStorage.setItem(BASKET_KEY, JSON.stringify([...basket])); } catch { /* storage unavailable */ } renderBasketBar(); };
+  function toggleBasket(f, btn) {
+    if (basket.has(f.event_key)) basket.delete(f.event_key); else basket.set(f.event_key, f);
+    if (btn) { const on = basket.has(f.event_key); btn.setAttribute('aria-pressed', String(on)); btn.textContent = on ? '✓ In brief' : '+ Add to brief'; }
+    saveBasket();
+  }
+  function renderBasketBar() {
+    let bar = document.getElementById('basket');
+    if (!basket.size) { bar?.remove(); return; }
+    if (!bar) { bar = h('div', { id: 'basket', class: 'basket', role: 'region', 'aria-label': 'Briefing basket' }); document.body.append(bar); }
+    bar.replaceChildren(h('span', {}, h('b', {}, `${basket.size}`), ` stor${basket.size === 1 ? 'y' : 'ies'} in your brief`),
+      h('button', { type: 'button', class: 'dl', onclick: () => downloadBrief([...basket.values()]) }, 'Download Word'),
+      h('button', { type: 'button', class: 'text', onclick: () => { if (confirm('Remove all stories from your brief?')) { basket.clear(); saveBasket(); document.querySelectorAll('.addb').forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.textContent = '+ Add to brief'; }); } } }, 'Clear'));
+  }
+  function downloadBrief(list) {
+    const esc = (v) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const rels = [];
+    const link = (url, text) => { if (!/^https?:\/\//i.test(url || '')) return `<w:r><w:t xml:space="preserve">${esc(text)}</w:t></w:r>`; const id = `rL${rels.length + 1}`; rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${esc(url)}" TargetMode="External"/>`); return `<w:hyperlink r:id="${id}"><w:r><w:rPr><w:color w:val="1F3A68"/><w:u w:val="single"/></w:rPr><w:t xml:space="preserve">${esc(text)}</w:t></w:r></w:hyperlink>`; };
+    const p = (style, inner) => `<w:p><w:pPr><w:pStyle w:val="${style}"/>${style === 'Bul' ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : ''}</w:pPr>${inner}</w:p>`;
+    const t = (text, rpr = '') => `<w:r>${rpr ? `<w:rPr>${rpr}</w:rPr>` : ''}<w:t xml:space="preserve">${esc(text)}</w:t></w:r>`;
+    const when = (f) => f.published_at || f.updated_at;
+    const sorted = [...list].sort((a, b) => (Date.parse(when(b)) || 0) - (Date.parse(when(a)) || 0));
+    const now = new Intl.DateTimeFormat('en-IN', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date());
+    let body = p('Title', t('Raisina Wire — Briefing note')) + p('Sub', t(`${sorted.length} selected stor${sorted.length === 1 ? 'y' : 'ies'} · prepared ${now} IST`));
+    sorted.forEach((f, i) => {
+      const meta = [f.source?.name + (f.related_sources?.length ? ` + ${f.related_sources.length} more` : ''), when(f) ? `${fmt(when(f))}` : '', VER_LABEL[f.verification_status] && f.verification_status !== 'unverified_single_source' ? VER_LABEL[f.verification_status] : '',
+        f.sentiment ? `Tone: ${f.sentiment}` : '', f.govt_stance && f.govt_stance !== 'not_applicable' ? STANCE_LABEL[f.govt_stance] : '', f.ministries?.length ? f.ministries.join(', ') : ''].filter(Boolean).join(' · ');
+      body += p('H', t(`${i + 1}. ${f.headline_en}`)) + p('Meta', t(meta)) + p('Normal', t(f.summary_en || ''));
+      for (const k of f.key_points || []) body += p('Bul', t(k));
+      if (f.why_it_matters && !/unknown|unavailable/i.test(f.why_it_matters)) body += p('Normal', t('Why it matters: ', '<w:b/>') + t(f.why_it_matters));
+      body += p('Meta', t('Source: ') + link(f.source?.url, f.source?.name || 'Original report'));
+    });
+    body += p('Meta', t('Summaries and coverage ratings are machine-assisted from public reporting; verify against the linked sources.'));
+    const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const st = (id, name, rpr, ppr = '') => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:pPr>${ppr}</w:pPr><w:rPr>${rpr}</w:rPr></w:style>`;
+    const blob = zip([
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+      ['word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`],
+      ['word/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="en-IN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>`
+        + st('Title', 'Title', '<w:b/><w:color w:val="1F3A68"/><w:sz w:val="36"/>') + st('Sub', 'Subtitle', '<w:color w:val="555B66"/>', '<w:spacing w:after="240"/>')
+        + st('H', 'heading 2', '<w:b/><w:color w:val="1F3A68"/><w:sz w:val="24"/>', '<w:keepNext/><w:spacing w:before="280" w:after="40"/><w:outlineLvl w:val="1"/>')
+        + st('Meta', 'Meta', '<w:color w:val="555B66"/><w:sz w:val="18"/>') + st('Bul', 'List Paragraph', '', '<w:ind w:left="360" w:hanging="260"/>') + '</w:styles>'],
+      ['word/numbering.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering ${W}><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="360" w:hanging="260"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`],
+      ['word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rN" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>${rels.join('')}</Relationships>`],
+    ], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `Raisina-Wire-Brief_${istDate(new Date())}.docx`;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  // ── Daily briefing (prepared at 8 AM IST for the previous day; static site files under briefing/) ──
+  VIEW_LOADERS.briefing = async (day) => {
+    const box = document.getElementById('view'); if (!box) return;
+    box.replaceChildren(h('p', { class: 'empty' }, 'Loading…'));
+    let index;
+    try { const r = await fetch(`briefing/index.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error(); index = await r.json(); }
+    catch { box.replaceChildren(h('p', { class: 'empty' }, 'Daily briefings are published on the live site.')); return; }
+    const days = Object.keys(index.days || {});
+    if (!days.length) { box.replaceChildren(h('p', { class: 'empty' }, `The first daily briefing is prepared at ${index.ready_hour_ist || 8} AM IST for the previous day.`)); return; }
+    const d = day && days.includes(day) ? day : days[0];
+    let b;
+    try { const r = await fetch(`briefing/${d}.json`); b = await r.json(); } catch { box.replaceChildren(h('p', { class: 'empty error' }, 'Could not load the briefing.')); return; }
+    const long = new Intl.DateTimeFormat('en-IN', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${d}T12:00:00+05:30`));
+    const a = b.analysis; const s = b.stats;
+    const ul = (items) => h('ul', { class: 'points' }, ...items.map((x) => h('li', {}, x)));
+    const bar = (label, n, total, cls) => h('div', { class: 'sbar' }, h('span', { class: 'sl' }, label),
+      h('span', { class: 'track' }, h('span', { class: `fill ${cls}`, style: `width:${total ? Math.round((n / total) * 100) : 0}%` })), h('span', { class: 'sn' }, `${n}`));
+    box.replaceChildren(h('section', { class: 'brief' },
+      h('div', { class: 'brief-head' },
+        h('div', {}, h('h2', {}, 'Daily Political Briefing'), h('p', { class: 'meta' }, h('span', {}, long), h('span', {}, `${s.stories} stories · ${s.reports} reports`))),
+        h('div', { class: 'brief-actions' },
+          h('select', { 'aria-label': 'Choose day', onchange: (e) => VIEW_LOADERS.briefing(e.target.value) },
+            ...days.map((x) => h('option', { value: x, selected: x === d || null }, new Intl.DateTimeFormat('en-IN', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${x}T12:00:00+05:30`))))),
+          h('a', { class: 'dl', href: `briefing/${d}.docx`, download: `Raisina-Wire-Briefing_${d}.docx` }, 'Download Word'))),
+      a ? [h('h3', {}, 'Executive summary'), ul(a.executive_summary),
+        h('h3', {}, 'Top developments'),
+        ...a.top_developments.map((t, i) => h('div', { class: 'dev' }, h('h4', {}, `${i + 1}. ${t.title}`), h('p', {}, t.what_happened),
+          h('p', {}, h('b', {}, 'Why it matters: '), t.why_it_matters), t.watch ? h('p', {}, h('b', {}, 'Watch: '), t.watch) : null,
+          t.stories?.length ? h('p', { class: 'meta' }, ...t.stories.map((x) => h('span', {}, ext(x.url, x.outlet || 'Report')))) : null)),
+        h('h3', {}, 'Coverage of the Union Government'), h('p', {}, a.government_coverage.summary)]
+        : h('p', { class: 'meta' }, 'Automated analysis was unavailable for this edition; key statistics and the most-reported stories are below.'),
+      h('div', { class: 'bars' },
+        ...['favourable', 'neutral', 'unfavourable'].map((k) => bar(STANCE_LABEL[k].replace(' to Govt', '').replace(' on Govt', ''), s.stance[k], s.stance_rated, `st-${k}`))),
+      s.stance_rated < s.stories ? h('p', { class: 'meta' }, `Rated for ${s.stance_rated} of ${s.stories} stories.`) : null,
+      a && a.government_coverage.favourable_themes.length ? [h('h4', {}, 'Favourable themes'), ul(a.government_coverage.favourable_themes)] : null,
+      a && a.government_coverage.critical_themes.length ? [h('h4', {}, 'Critical themes'), ul(a.government_coverage.critical_themes)] : null,
+      a && a.opposition.length ? [h('h3', {}, 'Opposition'), ...a.opposition.map((o) => h('p', {}, h('b', {}, `${o.party}: `), o.summary))] : null,
+      a && a.states.length ? [h('h3', {}, 'States'), ...a.states.map((o) => h('p', {}, h('b', {}, `${o.state}: `), o.summary))] : null,
+      a && a.regional_press ? [h('h3', {}, 'Regional-language press'), h('p', {}, a.regional_press)] : null,
+      a && a.what_to_watch.length ? [h('h3', {}, 'What to watch today'), ul(a.what_to_watch)] : null,
+      h('h3', {}, 'Most-reported stories'),
+      ...b.top_stories.slice(0, 10).map((t) => h('div', { class: 'dev' }, h('h4', {}, ext(t.url, t.headline)),
+        h('p', { class: 'meta' }, h('span', {}, t.outlet + (t.also ? ` +${t.also}` : '')), h('span', {}, `Tone: ${t.tone}`), t.stance ? h('span', {}, STANCE_LABEL[t.stance]) : null))),
+    ));
+  };
+
+  // ── Trends: coverage of the Union Government and party mentions over 7/30/90 days (from trends.json) ──
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const sv = (tag, attrs, ...kids) => { const el = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== undefined) el.setAttribute(k, v); for (const c of kids.flat()) if (c) el.append(c instanceof Node ? c : document.createTextNode(String(c))); return el; };
+  const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'];
+  const DIV = { favourable: '#257de0', unfavourable: '#ec4647' };
+  const shortDate = (d) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: TZ }).format(new Date(`${d}T12:00:00+05:30`));
+  const niceMax = (m) => { if (m <= 5) return 5; const p = 10 ** Math.floor(Math.log10(m)); const n = m / p; return (n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
+  function tipBox(box) { let t = box.querySelector('.tip'); if (!t) { t = h('div', { class: 'tip', role: 'status' }); box.append(t); } return t; }
+  function showTip(box, x, y, lines) {
+    const t = tipBox(box); t.replaceChildren(...lines.map((l, i) => h('div', { class: i ? '' : 'tt' }, ...[].concat(l)))); t.hidden = false;
+    const r = box.getBoundingClientRect(); const w = t.offsetWidth;
+    t.style.left = `${Math.max(0, Math.min(x + 12, r.width - w - 4))}px`; t.style.top = `${Math.max(0, y - 10)}px`;
+  }
+  const hideTip = (box) => { const t = box.querySelector('.tip'); if (t) t.hidden = true; };
+  const legendEl = (items) => h('div', { class: 'legend' }, ...items.map(([label, color]) => h('span', {}, h('i', { style: `background:${color}` }), label)));
+  const dataTable = (head, rows) => h('details', { class: 'tbl' }, h('summary', {}, 'Data table'),
+    h('table', {}, h('thead', {}, h('tr', {}, ...head.map((x) => h('th', {}, x)))), h('tbody', {}, ...rows.map((r) => h('tr', {}, ...r.map((x) => h('td', {}, x)))))));
+
+  function stanceChart(days, width) {
+    const W = width, H = 230, L = 34, R = 8, T = 10, B = 26, mid = T + (H - T - B) / 2;
+    const m = niceMax(Math.max(1, ...days.flatMap((d) => [d.stance.favourable || 0, d.stance.unfavourable || 0])));
+    const y = (v) => ((H - T - B) / 2) * (v / m);
+    const band = (W - L - R) / days.length, bw = Math.max(3, Math.min(18, band * 0.62));
+    const wrap = h('div', { class: 'chart' });
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Favourable and unfavourable coverage of the Union Government per day' });
+    for (const v of (Number.isInteger(m / 2) ? [m, m / 2, 0, -m / 2, -m] : [m, 0, -m])) {
+      svg.append(sv('line', { x1: L, x2: W - R, y1: mid - y(v), y2: mid - y(v), class: v === 0 ? 'axis' : 'grid' }),
+        sv('text', { x: L - 6, y: mid - y(v) + 4, class: 'tick', 'text-anchor': 'end' }, String(Math.abs(Math.round(v)))));
+    }
+    const rr = (x, top, w, hgt, up) => { const r = Math.min(4, w / 2, hgt); if (hgt <= 0) return ''; return up
+      ? `M${x},${top + hgt}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${top + hgt}Z`
+      : `M${x},${top}V${top + hgt - r}Q${x},${top + hgt} ${x + r},${top + hgt}H${x + w - r}Q${x + w},${top + hgt} ${x + w},${top + hgt - r}V${top}Z`; };
+    const every = Math.ceil(days.length / Math.max(2, Math.floor((W - L) / 70)));
+    days.forEach((d, i) => {
+      const x = L + i * band + (band - bw) / 2; const f = d.stance.favourable || 0, u = d.stance.unfavourable || 0;
+      if (f) svg.append(sv('path', { d: rr(x, mid - y(f) - 1, bw, y(f), true), fill: DIV.favourable }));
+      if (u) svg.append(sv('path', { d: rr(x, mid + 1, bw, y(u), false), fill: DIV.unfavourable }));
+      if (i % every === 0 || i === days.length - 1) svg.append(sv('text', { x: L + i * band + band / 2, y: H - 8, class: 'tick', 'text-anchor': 'middle' }, shortDate(d.date)));
+      const hit = sv('rect', { x: L + i * band, y: T, width: band, height: H - T - B, fill: 'transparent', tabindex: '0' });
+      const show = (ev) => { const r = wrap.getBoundingClientRect(); const px = ev.clientX ? ev.clientX - r.left : L + i * band; showTip(wrap, px, ev.clientY ? ev.clientY - r.top : mid,
+        [shortDate(d.date), [h('i', { class: 'sw', style: `background:${DIV.favourable}` }), `Favourable ${f}`], [h('i', { class: 'sw', style: `background:${DIV.unfavourable}` }), `Unfavourable ${u}`], `Neutral ${d.stance.neutral || 0} · Stories ${d.stories}`]); };
+      hit.addEventListener('mousemove', show); hit.addEventListener('focus', show); hit.addEventListener('mouseleave', () => hideTip(wrap)); hit.addEventListener('blur', () => hideTip(wrap));
+      svg.append(hit);
+    });
+    svg.append(sv('text', { x: L + 4, y: T + 10, class: 'ann' }, 'Favourable ↑'), sv('text', { x: L + 4, y: H - B - 6, class: 'ann' }, 'Unfavourable ↓'));
+    wrap.append(svg);
+    return wrap;
+  }
+
+  function partyChart(days, parties, width) {
+    const W = width, H = 240, L = 34, R = 92, T = 12, B = 26;
+    const m = niceMax(Math.max(1, ...days.flatMap((d) => parties.map((p) => d.parties[p] || 0))));
+    const x = (i) => L + (days.length === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (days.length - 1));
+    const y = (v) => H - B - ((H - T - B) * v) / m;
+    const wrap = h('div', { class: 'chart' });
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Stories mentioning each party per day' });
+    for (const v of (Number.isInteger(m / 2) ? [0, m / 2, m] : [0, m])) svg.append(sv('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v ? 'grid' : 'axis' }), sv('text', { x: L - 6, y: y(v) + 4, class: 'tick', 'text-anchor': 'end' }, String(Math.round(v))));
+    const every = Math.ceil(days.length / Math.max(2, Math.floor((W - L - R) / 70)));
+    days.forEach((d, i) => { if (i % every === 0 || i === days.length - 1) svg.append(sv('text', { x: x(i), y: H - 8, class: 'tick', 'text-anchor': 'middle' }, shortDate(d.date))); });
+    const ends = [];
+    parties.forEach((p, k) => {
+      const pts = days.map((d, i) => [x(i), y(d.parties[p] || 0)]);
+      svg.append(sv('path', { d: pts.map(([a, b], i) => `${i ? 'L' : 'M'}${a.toFixed(1)},${b.toFixed(1)}`).join(''), fill: 'none', stroke: SERIES[k], 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      if (days.length === 1) svg.append(sv('circle', { cx: pts[0][0], cy: pts[0][1], r: 4, fill: SERIES[k] }));
+      ends.push({ p, k, y: pts[pts.length - 1][1] });
+    });
+    ends.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+    for (const e of ends) svg.append(sv('circle', { cx: W - R, cy: y(days[days.length - 1].parties[e.p] || 0), r: 3, fill: SERIES[e.k] }), sv('text', { x: W - R + 8, y: e.y + 4, class: 'dl-label' }, e.p));
+    const cross = sv('line', { x1: 0, x2: 0, y1: T, y2: H - B, class: 'cross', visibility: 'hidden' });
+    svg.append(cross);
+    const hit = sv('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: 'transparent' });
+    const move = (ev) => {
+      const r = svg.getBoundingClientRect(); const px = ((ev.clientX - r.left) * W) / r.width;
+      const i = Math.max(0, Math.min(days.length - 1, Math.round(((px - L) / (W - L - R)) * (days.length - 1))));
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+      const wr = wrap.getBoundingClientRect();
+      showTip(wrap, ev.clientX - wr.left, ev.clientY - wr.top, [shortDate(days[i].date), ...parties.map((p, k) => [h('i', { class: 'sw', style: `background:${SERIES[k]}` }), `${p} ${days[i].parties[p] || 0}`])]);
+    };
+    hit.addEventListener('mousemove', move); hit.addEventListener('mouseleave', () => { cross.setAttribute('visibility', 'hidden'); hideTip(wrap); });
+    svg.append(hit); wrap.append(svg);
+    return wrap;
+  }
+
+  VIEW_LOADERS.trends = async () => {
+    const box = document.getElementById('view'); if (!box) return;
+    box.replaceChildren(h('p', { class: 'empty' }, 'Loading…'));
+    let all;
+    try { const r = await fetch(`trends.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error(); all = (await r.json()).days || []; }
+    catch { box.replaceChildren(h('p', { class: 'empty' }, 'Trends are published on the live site.')); return; }
+    const range = state.trendRange || 30;
+    const cut = istDate(new Date(Date.now() - (range - 1) * 86400_000)), prevCut = istDate(new Date(Date.now() - (2 * range - 1) * 86400_000));
+    const days = all.filter((d) => d.date >= cut), prev = all.filter((d) => d.date >= prevCut && d.date < cut);
+    const sum = (list, f) => list.reduce((a, d) => a + f(d), 0);
+    const totals = (list, key) => { const m = {}; for (const d of list) for (const [k, v] of Object.entries(d[key] || {})) m[k] = (m[k] || 0) + v; return m; };
+    const width = Math.max(300, Math.min(880, box.clientWidth || 700));
+    const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Range' }, ...[7, 30, 90].map((n) => h('button', { type: 'button', 'aria-pressed': String(range === n), onclick: () => { state.trendRange = n; VIEW_LOADERS.trends(); } }, `${n} days`)));
+    if (!days.length) { box.replaceChildren(h('div', { class: 'trend-head' }, h('h2', {}, 'Coverage trends'), seg), h('p', { class: 'empty' }, 'No data for this period yet.')); return; }
+    const rated = sum(days, (d) => (d.stance.favourable || 0) + (d.stance.unfavourable || 0) + (d.stance.neutral || 0));
+    const pctOf = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+    const fav = sum(days, (d) => d.stance.favourable || 0), unf = sum(days, (d) => d.stance.unfavourable || 0);
+    const pRated = sum(prev, (d) => (d.stance.favourable || 0) + (d.stance.unfavourable || 0) + (d.stance.neutral || 0));
+    const delta = (now, before) => (before === null ? '' : now === before ? ' · no change' : ` · ${now > before ? '+' : '−'}${Math.abs(now - before)} pts vs previous ${range} days`);
+    const prevFav = pRated ? pctOf(sum(prev, (d) => d.stance.favourable || 0), pRated) : null, prevUnf = pRated ? pctOf(sum(prev, (d) => d.stance.unfavourable || 0), pRated) : null;
+    const partyTotals = totals(days, 'parties');
+    const parties = Object.entries(partyTotals).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([p]) => p);
+    const people = totals(days, 'people'), peoplePrev = totals(prev, 'people');
+    const ministries = totals(days, 'ministries');
+    const tile = (label, value, sub) => h('div', { class: 'tile' }, h('div', { class: 'tl' }, label), h('div', { class: 'tv' }, value), sub ? h('div', { class: 'ts' }, sub) : null);
+    box.replaceChildren(h('section', { class: 'trends' },
+      h('div', { class: 'trend-head' }, h('h2', {}, 'Coverage trends'), seg),
+      days.length < range ? h('p', { class: 'meta' }, `History so far: ${days.length} day${days.length > 1 ? 's' : ''} (the archive builds up to 90 days).`) : null,
+      h('div', { class: 'tiles' },
+        tile('Stories', String(sum(days, (d) => d.stories)), `${shortDate(days[0].date)} – ${shortDate(days[days.length - 1].date)}`),
+        tile('Favourable to Govt', `${pctOf(fav, rated)}%`, `${fav} of ${rated} rated${delta(pctOf(fav, rated), prevFav)}`),
+        tile('Unfavourable to Govt', `${pctOf(unf, rated)}%`, `${unf} of ${rated} rated${delta(pctOf(unf, rated), prevUnf)}`)),
+      h('h3', {}, 'Coverage of the Union Government, per day'),
+      legendEl([['Favourable', DIV.favourable], ['Unfavourable', DIV.unfavourable]]),
+      stanceChart(days, width),
+      dataTable(['Date', 'Favourable', 'Neutral', 'Unfavourable', 'Stories'], days.map((d) => [shortDate(d.date), d.stance.favourable || 0, d.stance.neutral || 0, d.stance.unfavourable || 0, d.stories])),
+      parties.length ? [h('h3', {}, 'Stories mentioning each party, per day'), legendEl(parties.map((p, k) => [p, SERIES[k]])), partyChart(days, parties, width),
+        dataTable(['Date', ...parties], days.map((d) => [shortDate(d.date), ...parties.map((p) => d.parties[p] || 0)]))] : null,
+      h('div', { class: 'cols2' },
+        h('div', {}, h('h3', {}, 'Most-mentioned people'), h('table', { class: 'rank' }, h('thead', {}, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Stories'), h('th', {}, `Prev. ${range}d`))),
+          h('tbody', {}, ...Object.entries(people).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', {}, v), h('td', {}, peoplePrev[n] || 0)))))),
+        h('div', {}, h('h3', {}, 'Ministries in the news'), Object.keys(ministries).length ? h('table', { class: 'rank' }, h('thead', {}, h('tr', {}, h('th', {}, 'Ministry'), h('th', {}, 'Stories'))),
+          h('tbody', {}, ...Object.entries(ministries).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', {}, v))))) : h('p', { class: 'meta' }, 'Ministry tags start from 5 Dec 2026.'))),
+    ));
+  };
+
+  // ── Regional-language pulse: what each language's press is leading with on a given day ──
+  const LANG_ORDER = ['hi', 'ta', 'bn', 'ml', 'te', 'kn', 'mr', 'gu', 'pa', 'or', 'ur', 'en'];
+  const storyWeight = (f) => 1 + (f.related_sources?.length || 0) * 1.5 + (f.urgency === 'breaking' ? 4 : f.urgency === 'developing' ? 2 : 0);
+  VIEW_LOADERS.regional = async () => {
+    const box = document.getElementById('view'); if (!box) return;
+    const today = istDate(new Date());
+    const day = state.regionalDay || today;
+    box.replaceChildren(h('p', { class: 'empty' }, 'Loading…'));
+    let flashes;
+    try { flashes = (await api(`/api/flashes?${new URLSearchParams({ from: day, to: day, limit: 500 })}`)).flashes; } catch (e) { box.replaceChildren(h('p', { class: 'empty error' }, `Could not load (${e.message}).`)); return; }
+    const byLang = new Map();
+    for (const f of flashes) { const l = f.original_language || 'en'; if (!byLang.has(l)) byLang.set(l, []); byLang.get(l).push(f); }
+    const langs = [...byLang.keys()].sort((a, b) => (LANG_ORDER.indexOf(a) + 99) % 99 - (LANG_ORDER.indexOf(b) + 99) % 99);
+    const regionalOnly = flashes.filter((f) => f.source_languages?.length && !f.source_languages.includes('en')).sort((a, b) => storyWeight(b) - storyWeight(a));
+    const item = (f) => h('li', {}, ext(f.source?.url, f.headline_en), h('div', { class: 'meta' }, h('span', {}, f.source?.name + (f.related_sources?.length ? ` +${f.related_sources.length}` : '')), f.published_at ? h('span', {}, hm(f.published_at)) : null,
+      f.govt_stance === 'favourable' || f.govt_stance === 'unfavourable' ? h('span', { class: `stance s-${f.govt_stance}` }, f.govt_stance === 'favourable' ? 'Govt +' : 'Govt −') : null));
+    box.replaceChildren(h('section', { class: 'regional' },
+      h('div', { class: 'trend-head' }, h('h2', {}, 'Regional-language pulse'),
+        h('label', { class: 'date' }, h('input', { type: 'date', value: day, max: today, min: istDate(new Date(Date.now() - (KEEP_DAYS - 1) * 86400_000)), 'aria-label': 'Day', onchange: (e) => { state.regionalDay = e.target.value || today; VIEW_LOADERS.regional(); } }))),
+      h('p', { class: 'meta' }, `${flashes.length} stories · ${langs.map((l) => `${LANG_LABEL[l] || l} ${byLang.get(l).length}`).join(' · ')}`),
+      regionalOnly.length ? [h('h3', {}, 'Only in the regional-language press'), h('p', { class: 'meta' }, 'Stories no English outlet in our sources carried (from 5 Dec 2026).'), h('ol', { class: 'rlist' }, ...regionalOnly.slice(0, 8).map(item))] : null,
+      h('div', { class: 'langs' }, ...langs.map((l) => h('div', { class: 'lang' }, h('h3', {}, `${LANG_LABEL[l] || l} press`, h('span', { class: 'cnt' }, ` ${byLang.get(l).length}`)),
+        h('ol', { class: 'rlist' }, ...byLang.get(l).sort((a, b) => storyWeight(b) - storyWeight(a)).slice(0, 6).map(item))))),
+    ));
+  };
 
   // ── Social: official party posts (X), rendered with X's official embed ──
   let xScript = null;

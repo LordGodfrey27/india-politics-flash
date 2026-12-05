@@ -3,6 +3,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../lib/logger.js';
+import { normParty } from '../lib/parties.js';
+export { normParty };
 
 export const ARCHIVE_DAYS = 90;
 const istDay = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(iso));
@@ -59,5 +61,31 @@ export async function writeArchive(db, siteDir, { seedUrl = process.env.ARCHIVE_
   }
   const sorted = Object.fromEntries(Object.entries(index).sort(([a], [b]) => (a < b ? 1 : -1)));
   fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ generated_at: new Date().toISOString(), keep_days: days, oldest, days: sorted }));
+  writeTrends(siteDir);
   return { days: Object.keys(sorted).length, stories: Object.values(sorted).reduce((a, b) => a + b, 0), seeded };
+}
+
+// ── Trends (precomputed so the Trends view loads one small file for up to 90 days) ──
+
+/** Per-day counts for the Trends view, from every archive day file present in <siteDir>/archive. */
+export function writeTrends(siteDir) {
+  const dir = path.join(siteDir, 'archive');
+  const files = fs.readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+  const days = [];
+  for (const f of files) {
+    let flashes;
+    try { flashes = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).flashes || []; } catch { continue; }
+    const c = (keys) => { const m = {}; for (const k of keys) if (k) m[k] = (m[k] || 0) + 1; return m; };
+    const top = (m, n) => Object.fromEntries(Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n));
+    days.push({
+      date: f.slice(0, 10), stories: flashes.length,
+      stance: c(flashes.map((x) => x.govt_stance)), sentiment: c(flashes.map((x) => x.sentiment || 'neutral')),
+      parties: top(c(flashes.flatMap((x) => [...new Set((x.entities?.parties || []).map(normParty))])), 25),
+      people: top(c(flashes.flatMap((x) => [...new Set(x.entities?.people || [])])), 25),
+      ministries: top(c(flashes.flatMap((x) => x.ministries || [])), 15),
+      languages: c(flashes.map((x) => x.original_language)),
+    });
+  }
+  fs.writeFileSync(path.join(siteDir, 'trends.json'), JSON.stringify({ generated_at: new Date().toISOString(), days }));
+  return days.length;
 }
