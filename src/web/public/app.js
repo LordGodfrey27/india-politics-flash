@@ -16,7 +16,7 @@
   const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
   const VIEWS = [['all', 'News'], ['social', 'Social'], ['briefing', 'Briefing'], ['trends', 'Trends'], ['regional', 'Regional']];
   const VIEW_LOADERS = {};
-  const FILTER_KEYS = ['q', 'sentiment', 'stance', 'ministry', 'party', 'state', 'from', 'to', 'watch'];
+  const FILTER_KEYS = ['q', 'sentiment', 'from', 'to', 'watch'];
   const STANCE_LABEL = { favourable: 'Favourable to Govt', unfavourable: 'Unfavourable to Govt', neutral: 'Neutral on Govt', not_applicable: 'Govt not involved' };
   const KEEP_DAYS = 90;
   const istDate = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
@@ -263,15 +263,12 @@
           ...VIEWS.filter(([v]) => v !== 'all').map(([v, label]) => h('button', { type: 'button', 'aria-pressed': String(state.view === v), onclick: () => { state.view = v; render(); } }, label))),
         state.view !== 'all' ? null : h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Sentiment'),
           seg('sentiment', state.filters.sentiment, [['', 'All'], ['positive', 'Positive'], ['neutral', 'Neutral'], ['negative', 'Negative']]))),
-      state.view !== 'all' ? null : h('div', { class: 'bar bar2' },
-        h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Coverage of Govt'),
-          seg('stance', state.filters.stance, [['', 'All'], ['favourable', 'Favourable'], ['neutral', 'Neutral'], ['unfavourable', 'Unfavourable']])),
-        selectsEl()),
+      state.view !== 'all' ? null : h('div', { class: 'bar bar2' }, selectsEl()),
     );
   }
   const selectsEl = () => h('div', { class: 'selects' },
     (window.RW_WATCH || []).length ? h('button', { type: 'button', class: 'watch', 'aria-pressed': String(!!state.filters.watch), title: `Watchlist: ${window.RW_WATCH.join(', ')}`, onclick: () => setFilter('watch', state.filters.watch ? '' : '1') }, '★ Watchlist') : null,
-    select('ministry', 'All ministries', 'ministries'), select('party', 'All parties', 'parties'), select('state', 'All states', 'states'));
+  );
   function select(key, allLabel, facet) {
     const counts = state.facets?.[facet] || {};
     const cur = state.filters[key] || '';
