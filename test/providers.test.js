@@ -86,3 +86,17 @@ test('Gemini falls over to the second Flash-Lite model when the first daily quot
   await t({ system: 's', user: 'u', maxTokens: 10 });
   assert.deepEqual(used, ['3.5', '3.1', '3.1'], 'exhausted model is skipped afterwards');
 });
+
+import { pacificDayStart } from '../src/pipeline/llm.js';
+test('Gemini keeps the last requests of the day for the briefing', async () => {
+  const gc = ['generateContent'];
+  const fake = async (url) => (url.includes('/models?') ? new Response(JSON.stringify({ models: [{ name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: gc }] }))
+    : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{}' }] } }] })));
+  const t = geminiTransport({ geminiApiKey: 'k', llmTimeoutMs: 1000, geminiMinIntervalMs: 0, geminiUsage: () => 475, geminiCapOf: () => 500, geminiReserve: 30 }, fake);
+  await assert.rejects(t({ system: 's', user: 'u', maxTokens: 10 }), /reserved for the briefing/);
+  assert.equal((await t({ system: 's', user: 'u', maxTokens: 10, priority: true })).provider, 'gemini');
+});
+test('Gemini quota day starts at midnight Pacific', () => {
+  assert.equal(pacificDayStart(new Date('2026-12-05T14:00:00Z')).toISOString(), '2026-12-05T08:00:00.000Z');
+  assert.equal(pacificDayStart(new Date('2026-12-05T07:00:00Z')).toISOString(), '2026-12-04T08:00:00.000Z');
+});

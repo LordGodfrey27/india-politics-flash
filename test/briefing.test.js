@@ -42,3 +42,27 @@ test('model analysis is used when available and maps story ids to sources', asyn
   assert.equal(b.analysis.top_developments[0].stories.length, 1, 'unknown ids dropped');
   assert.ok(briefingDocx(b).length > 1000);
 });
+
+import { runBriefing } from '../src/worker/briefing.js';
+import { openDb, migrate } from '../src/db/index.js';
+test('today-so-far edition is made and refreshed hourly; tomorrow 8 AM the final edition replaces it', async () => {
+  const db = openDb(':memory:', 'test'); migrate(db);
+  const pub = '2026-12-05T06:00:00.000Z';
+  const ev = Number(db.run("INSERT INTO news_event(event_key, first_seen_at, last_article_at, match_tokens, entities_json, created_at, updated_at) VALUES ('e',?,?,'[]','{}',?,?)", pub, pub, pub, pub).lastInsertRowid);
+  db.run(`INSERT INTO flash(event_id, event_key, status, current_revision, payload_json, verification_status, urgency, sentiment, language, topics, states, parties, sources, search_text, sort_at, updated_at, seq, is_demo)
+    VALUES (?, 'e', 'published', 1, ?, 'single_source', 'routine', 'neutral', 'en', '', '', '', '', '', ?, ?, 1, 0)`, ev, JSON.stringify(f(1, { published_at: pub })), pub, pub);
+  const at = (iso) => new Date(iso);
+  let r = await runBriefing(db, null, null, { now: at('2026-12-05T14:00:00Z') }); // 19:30 IST
+  assert.match(r.generated, /2026-12-05 so far \(basic\)/);
+  r = await runBriefing(db, null, null, { now: at('2026-12-05T14:20:00Z') });
+  assert.equal(r.generated, null, 'not refreshed within the hour');
+  r = await runBriefing(db, null, null, { now: at('2026-12-05T15:00:00Z') });
+  assert.match(r.generated, /so far/);
+  const llm = { available: true, structured: async () => ({ value: { executive_summary: ['A', 'B'], top_developments: [{ title: 'T', what_happened: 'W', why_it_matters: 'M', watch: null, story_ids: [1] }],
+    government_coverage: { summary: 'G', favourable_themes: [], critical_themes: [] }, sensitivities: ['S'], opposition: [], states: [], regional_press: '', what_to_watch: [] } }) };
+  r = await runBriefing(db, llm, null, { now: at('2026-12-06T02:40:00Z') }); // 08:10 IST next day
+  assert.match(r.generated, /2026-12-05 final \(analysis\)/);
+  const b = JSON.parse(db.get("SELECT json FROM daily_briefing WHERE day = '2026-12-05'").json);
+  assert.equal(b.partial, undefined);
+  assert.ok(briefingDocx(b).length > 1000);
+});

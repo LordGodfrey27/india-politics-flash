@@ -89,6 +89,14 @@ async function timed(cfg, fn, ms) {
 }
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+/** Start of the current Gemini quota day (midnight Pacific time) as a Date. */
+export function pacificDayStart(now = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+    .formatToParts(now).map((x) => [x.type, x.value]));
+  const offset = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(now.getTime() / 1000) * 1000;
+  return new Date(Date.UTC(+p.year, +p.month - 1, +p.day) - offset);
+}
+
 /** Trim strings/arrays that exceed the schema's maxLength/maxItems (models overshoot slightly; retrying wastes quota). */
 export function clampToSchema(v, schema) {
   if (!schema || v === null || v === undefined) return v;
@@ -132,9 +140,17 @@ export function geminiTransport(cfg, fetchImpl = fetch) {
   };
   let nextAt = 0; // free tier is rate-limited per minute: space calls out instead of bursting
   let lastModel = null;
-  const t = async ({ system, user, maxTokens, timeoutMs }) => {
-    const list = (await resolveModels()).filter((m) => !exhausted.has(m));
+  // Daily free quota is shared by story processing and the briefing: the last few requests of each model are kept for
+  // the briefing (priority). The cap per model is learned from the day it last ran out (else GEMINI_DAILY_CAP).
+  const usage = (m) => (cfg.geminiUsage ? cfg.geminiUsage(m) : null);
+  const capOf = (m) => (cfg.geminiCapOf ? cfg.geminiCapOf(m) : null) || cfg.geminiDailyCap || 500;
+  const t = async ({ system, user, maxTokens, timeoutMs, priority = false }) => {
+    let list = (await resolveModels()).filter((m) => !exhausted.has(m));
     if (!list.length) throw new LlmUnavailable('Gemini: daily free quota used up on all models');
+    if (!priority) {
+      list = list.filter((m) => { const u = usage(m); return u === null || u < capOf(m) - (cfg.geminiReserve ?? 30); });
+      if (!list.length) throw new LlmUnavailable('Gemini: remaining free quota is reserved for the briefing');
+    }
     let lastErr;
     for (const m of list) {
       const wait = nextAt - Date.now();
@@ -150,7 +166,7 @@ export function geminiTransport(cfg, fetchImpl = fetch) {
               generationConfig: { temperature: 0, maxOutputTokens: Math.max(2048, maxTokens * 3), responseMimeType: 'application/json' },
             }),
           });
-          if (res.status === 429) { const d = await errDetail(res); if (/quota|per day|exceeded/i.test(d)) exhausted.add(m); throw new LlmUnavailable(`Gemini HTTP 429${d}`); }
+          if (res.status === 429) { const d = await errDetail(res); if (/quota|per day|exceeded/i.test(d)) { exhausted.add(m); cfg.geminiExhausted?.(m, usage(m)); } throw new LlmUnavailable(`Gemini HTTP 429${d}`); }
           if (!res.ok) throw new LlmUnavailable(`Gemini HTTP ${res.status}${await errDetail(res)}`);
           const j = await res.json();
           const text = (j.candidates?.[0]?.content?.parts || []).map((p) => (p.thought ? '' : p.text || '')).join('');
@@ -254,7 +270,11 @@ export function configuredTransport(cfg) {
  * Returns null-safe client: if no key configured, `available` is false and the pipeline uses heuristics.
  */
 export function createLlm(db, cfg, transport) {
-  const tr = transport || configuredTransport(cfg);
+  const tr = transport || configuredTransport({ ...cfg,
+    geminiUsage: (m) => db.get("SELECT COUNT(*) n FROM model_call WHERE provider = 'gemini' AND model = ? AND (ok = 1 OR error LIKE 'invalid_output%') AND at >= ?", m, pacificDayStart().toISOString()).n,
+    geminiCapOf: (m) => Number(db.get('SELECT v FROM meta WHERE k = ?', `gemini_cap:${m}`)?.v) || null,
+    geminiExhausted: (m, used) => { if (used && used >= 50) db.run('INSERT OR REPLACE INTO meta(k, v) VALUES (?, ?)', `gemini_cap:${m}`, String(used)); },
+  });
   const record = (purpose, model, inTok, outTok, ok, error, ref, r = null) => {
     const rates = r?.provider === 'xai' ? [cfg.xaiInputUsdPerMTok ?? 0.2, cfg.xaiOutputUsdPerMTok ?? 0.5] : [cfg.llmInputUsdPerMTok, cfg.llmOutputUsdPerMTok];
     const cost = r?.free ? 0 : (inTok * rates[0] + outTok * rates[1]) / 1e6;
@@ -277,7 +297,7 @@ export function createLlm(db, cfg, transport) {
       for (let attempt = 1; attempt <= 2; attempt++) {
         let r;
         try {
-          r = await tr({ system, user: prompt, maxTokens, timeoutMs });
+          r = await tr({ system, user: prompt, maxTokens, timeoutMs, priority: purpose === 'daily_briefing' });
         } catch (e) {
           record(purpose, cfg.llmModel, 0, 0, false, e.message, ref);
           if (++consecutiveFailures >= 3) { circuitOpenUntil = Date.now() + 5 * 60_000; consecutiveFailures = 0; logger.warn('LLM circuit opened for 5 minutes'); }

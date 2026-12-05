@@ -137,7 +137,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const al = await runAlerts(db, config);
     if (process.env.GITHUB_ACTIONS) console.log(`::notice title=Watchlist alerts::${Object.entries(al).map(([k, v]) => `${k}=${v}`).join(' ').replace(/[\r\n%]/g, ' ')}`);
     const br = await runBriefing(db, llm, path.dirname(exportPath));
-    if (process.env.GITHUB_ACTIONS) console.log(`::notice title=Daily briefing::${br.generated ? `generated ${br.generated.day} (${br.generated.mode})` : 'no new briefing due'}; available=${br.available}`);
+    if (process.env.GITHUB_ACTIONS) console.log(`::notice title=Daily briefing::${br.generated ? `generated ${br.generated}` : "no new edition this run"}; available=${br.available}`);
     if (process.env.GITHUB_ACTIONS) console.log(`::notice title=Archive::days=${arc.days} stories=${arc.stories} restored_from_site=${arc.seeded} (keeps ${ARCHIVE_DAYS} days)`);
   }
   db.raw.exec('PRAGMA wal_checkpoint(TRUNCATE)');

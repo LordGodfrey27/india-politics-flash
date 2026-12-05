@@ -207,3 +207,4 @@ body { padding-bottom: 70px; }
 button.watch { font: inherit; font-size: 13.5px; border: 1px solid var(--line-2); border-radius: 4px; padding: 5px 10px; background: #fff; color: var(--ink); cursor: pointer; }
 button.watch[aria-pressed=true] { background: var(--navy); color: #fff; border-color: var(--navy); }
 .bar2:not(:has(button)) { display: none; }
+.inprogress { margin: 6px 0 10px; padding: 8px 12px; background: #fff7e8; border-left: 3px solid #d9a441; font-size: 13.5px; color: var(--ink); }
