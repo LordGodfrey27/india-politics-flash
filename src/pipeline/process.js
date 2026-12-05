@@ -9,7 +9,7 @@ import { languageName } from './classify.js';
 import { readArticle } from './article.js';
 
 /** Bump when the summary style changes, so recent stories are re-summarised by the backfill. */
-export const KP_VERSION = 2;
+export const KP_VERSION = 3;
 
 export const LLM_RELEVANCE_THRESHOLD = 0.6;
 export const FALLBACK_RELEVANCE_THRESHOLD = 0.3;

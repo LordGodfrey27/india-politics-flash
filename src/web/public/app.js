@@ -14,7 +14,8 @@
     officially_confirmed: 'Officially confirmed — official record attached', disputed: 'Disputed — credible sources conflict',
   };
   const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
-  const FILTER_KEYS = ['q', 'sentiment', 'from', 'to'];
+  const FILTER_KEYS = ['q', 'sentiment', 'stance', 'ministry', 'party', 'state', 'from', 'to', 'watch'];
+  const STANCE_LABEL = { favourable: 'Favourable to Govt', unfavourable: 'Unfavourable to Govt', neutral: 'Neutral on Govt', not_applicable: 'Govt not involved' };
   const KEEP_DAYS = 90;
   const istDate = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
   const istTime = (iso) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
@@ -66,16 +67,16 @@
   function downloadExcel(flashes) {
     const when = (f) => f.published_at || f.updated_at;
     const list = [...flashes].sort((a, b) => (Date.parse(when(b)) || 0) - (Date.parse(when(a)) || 0));
-    const headers = ['Date (IST)', 'Time (IST)', 'Headline', 'Summary', 'Key points', 'Publisher', 'Author', 'Also reported by', 'Verification', 'Sentiment', 'Urgency', 'Topics', 'States', 'Parties', 'People', 'Original headline', 'Language', 'Link'];
+    const headers = ['Date (IST)', 'Time (IST)', 'Headline', 'Summary', 'Key points', 'Publisher', 'Author', 'Also reported by', 'Verification', 'Sentiment (event)', 'Coverage of Govt', 'Ministries', 'Urgency', 'Topics', 'States', 'Parties', 'People', 'Original headline', 'Language', 'Link'];
     const rows = list.map((f) => [
       when(f) ? istDate(new Date(when(f))) : '', when(f) ? istTime(when(f)) : '', f.headline_en, f.summary_en,
       (f.key_points || []).map((k) => `• ${k}`).join('\n'), f.source?.name, f.source?.author || '',
       (f.related_sources || []).map((s) => s.name).filter((v, i, a) => a.indexOf(v) === i).join(', '),
-      VER_TEXT[f.verification_status] || f.verification_status || '', f.sentiment || 'neutral', f.urgency || '',
+      VER_TEXT[f.verification_status] || f.verification_status || '', f.sentiment || 'neutral', f.govt_stance ? STANCE_LABEL[f.govt_stance] : '', (f.ministries || []).join(', '), f.urgency || '',
       (f.topics || []).map((t) => t.replace(/_/g, ' ')).join(', '), (f.states || []).join(', '), (f.entities?.parties || []).join(', '),
       (f.entities?.people || []).join(', '), f.original_headline !== f.headline_en ? f.original_headline : '', f.original_language || '', f.source?.url || '',
     ]);
-    const blob = xlsx(headers, rows, [11, 8, 50, 60, 70, 22, 20, 28, 16, 11, 11, 24, 18, 18, 28, 40, 9, 9], headers.length - 1);
+    const blob = xlsx(headers, rows, [11, 8, 50, 60, 70, 22, 20, 28, 16, 12, 20, 22, 11, 24, 18, 18, 28, 40, 9, 9], headers.length - 1);
     const from = state.filters.from || (list.length ? istDate(new Date(when(list[list.length - 1]))) : istDate(new Date()));
     const to = state.filters.to || (list.length ? istDate(new Date(when(list[0]))) : istDate(new Date()));
     const a = document.createElement('a');
@@ -213,6 +214,13 @@
       f.topics.some((t) => t !== 'other_politics') ? row('Topic', f.topics.filter((t) => t !== 'other_politics').map((t) => TOPIC_LABEL[t] || t).join(', ')) : null,
       f.verification_status !== 'unverified_single_source' ? row('Verification', VER_LONG[f.verification_status]) : null,
       f.sentiment && f.sentiment !== 'neutral' ? row('Sentiment', `${SENT_LABEL[f.sentiment]} (tone of the reported event)`) : null,
+      f.govt_stance && f.govt_stance !== 'not_applicable' ? row('Coverage of Govt', STANCE_LABEL[f.govt_stance]) : null,
+      f.ministries?.length ? row('Ministry', f.ministries.join(', ')) : null,
+      sources.length > 1 ? row('Timeline', h('ol', { class: 'timeline' }, ...sources
+        .map((s, i) => ({ s, t: i === 0 ? f.published_at : s.published_at }))
+        .sort((a, b) => (Date.parse(a.t) || Infinity) - (Date.parse(b.t) || Infinity))
+        .map(({ s, t }, i) => h('li', {}, h('span', { class: 'tl-t' }, t ? `${hm(t)}${dayLabel(t) !== dayLabel(f.published_at || t) ? ` (${dayLabel(t)})` : ''}` : '—'), ' ',
+          ext(s.url, s.name), i === 0 ? h('span', { class: 'first' }, ' · broke first') : null)))) : null,
       row(sources.length > 1 ? `Sources (${sources.length})` : 'Source', h('span', { class: 'srcs' }, ...sources.map((s, i) => [i ? ', ' : '', ext(s.url, s.name)]))),
       noteText && !strong ? row('Note', noteText) : null,
       !detail ? row('', h('a', { href: `/flash/${encodeURIComponent(f.event_key)}` }, 'Full record and revision history')) : null);
@@ -223,6 +231,7 @@
           f.urgency !== 'routine' ? h('span', { class: `urg ${f.urgency}` }, f.urgency === 'breaking' ? 'Breaking' : 'Developing') : null,
           h('span', {}, f.source.name + (f.related_sources.length ? ` +${f.related_sources.length}` : '')),
           f.source.author ? h('span', { class: 'byline' }, `By ${f.source.author}`) : null,
+          f.govt_stance === 'favourable' || f.govt_stance === 'unfavourable' ? h('span', { class: `stance s-${f.govt_stance}`, title: 'How this coverage reflects on the Union Government' }, f.govt_stance === 'favourable' ? 'Govt +' : 'Govt −') : null,
           f.verification_status !== 'unverified_single_source' ? h('span', { class: `ver v-${f.verification_status}`, title: VER_LONG[f.verification_status] }, VER_LABEL[f.verification_status]) : null,
           f.published_at ? h('span', {}, ago(f.published_at)) : h('span', {}, 'time unknown'),
           f.is_demo ? h('span', { class: 'demo', title: 'Fictional sample data, not news' }, 'Demo') : null,
@@ -249,9 +258,22 @@
         h('div', { class: 'seg views', role: 'group', 'aria-label': 'View' },
           h('button', { type: 'button', 'aria-pressed': String(state.view === 'all'), onclick: () => { state.view = 'all'; render(); } }, 'News'),
           h('button', { type: 'button', 'aria-pressed': String(state.view === 'social'), onclick: () => { state.view = 'social'; render(); } }, 'Social')),
-        state.view === 'social' ? null : h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Sentiment'),
+        state.view !== 'all' ? null : h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Sentiment'),
           seg('sentiment', state.filters.sentiment, [['', 'All'], ['positive', 'Positive'], ['neutral', 'Neutral'], ['negative', 'Negative']]))),
+      state.view !== 'all' ? null : h('div', { class: 'bar bar2' },
+        h('div', { class: 'sentiment' }, h('span', { class: 'lbl' }, 'Coverage of Govt'),
+          seg('stance', state.filters.stance, [['', 'All'], ['favourable', 'Favourable'], ['neutral', 'Neutral'], ['unfavourable', 'Unfavourable']])),
+        selectsEl()),
     );
+  }
+  const selectsEl = () => h('div', { class: 'selects' }, select('ministry', 'All ministries', 'ministries'), select('party', 'All parties', 'parties'), select('state', 'All states', 'states'));
+  function select(key, allLabel, facet) {
+    const counts = state.facets?.[facet] || {};
+    const cur = state.filters[key] || '';
+    const opts = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k]) => k);
+    if (cur && !opts.includes(cur)) opts.unshift(cur);
+    return h('select', { 'aria-label': allLabel.replace('All ', 'Filter by '), onchange: (e) => setFilter(key, e.target.value) },
+      h('option', { value: '' }, allLabel), ...opts.map((o) => h('option', { value: o, selected: o === cur || null }, counts[o] ? `${o} (${counts[o]})` : o)));
   }
   function dateControls() {
     const today = istDate(new Date());
@@ -319,10 +341,12 @@
     try {
       const [r, fc] = await Promise.all([
         api(`/api/flashes?${queryString({ limit: 30, ...(reset ? {} : { before: state.cursor }) })}`),
-        Promise.resolve(null),
+        reset ? api(`/api/facets?${queryString()}`).catch(() => null) : Promise.resolve(state.facets),
       ]);
       if (token !== loadToken) return;
+      const facetsChanged = reset && JSON.stringify(fc) !== JSON.stringify(state.facets);
       state.facets = fc;
+      if (facetsChanged) { const c = document.querySelector('.selects'); if (c) c.replaceWith(selectsEl()); }
       state.flashes = reset ? r.flashes : [...state.flashes, ...r.flashes];
       state.keys = new Set(state.flashes.map((f) => `${f.event_key}:${f.revision}`));
       state.cursor = r.next_cursor;

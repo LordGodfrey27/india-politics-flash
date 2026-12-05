@@ -1,5 +1,6 @@
 // Server-side LLM client with strict JSON-schema validation, one safe retry, cost ceilings and
 // non-sensitive error logging. The API key never leaves the server process.
+import { MINISTRIES } from '../lib/schema.js';
 import { validate } from '../lib/schema.js';
 import { logger } from '../lib/logger.js';
 
@@ -286,6 +287,8 @@ Rules:
 - sensitivity flags: mark true when the item concerns election results, unrest/violence, national security, communal matters, legal proceedings, or allegations against identifiable people (defamation_risk).
 - wire_agency: PTI/ANI/IANS/UNI/Reuters/AP/AFP if the input indicates wire copy, else null.
 - sentiment: the tone of the reported EVENT as described in the article text when given (else the headline/teaser): positive = e.g. approvals, launches, agreements, wins, relief; negative = e.g. violence, arrests, scandals, conflict, setbacks, criticism; neutral = routine, procedural or mixed. Judge the substance of the article, not a single word in the headline. It is never a judgement of any person, party or ideology.
+- govt_stance: how this coverage reflects on the Union Government (the NDA government at the Centre, its ministers and its policies): favourable (credits, praises or reports success/benefit of the Centre's actions), unfavourable (reports criticism, failure, allegation or setback for the Centre), neutral (factual/balanced mention of the Centre), not_applicable (the Centre is not involved, e.g. purely state-level or opposition-internal news). Judge the article's framing, not your own view.
+- ministries: up to 4 Union ministries/offices the story directly concerns, ONLY from this list: ${MINISTRIES.join('; ')}. [] if none.
 - key_points: up to 3 crisp English bullets (max ~30 words each), written as a briefing for a minister's office (OSD/PMO level). Do NOT restate the headline. Draw on the article text:
   1. The substance: the specific decision, figure, quote, demand or development the article reports beyond the headline (who, what, how much).
   2. The significance: the political/governance stakes as the article presents them — who is affected, the positions of key actors (government, opposition, courts, states), any stated reasons or criticism.
@@ -296,7 +299,7 @@ Reply with ONLY a JSON object with exactly these keys:
 politics_relevance (number), headline_en, summary_en, entities {people[], parties[], organizations[], locations[]}, states[] (Indian states/UTs),
 topics[] (1-4 of: elections, parliament_government, parties_leaders, state_politics, courts_institutions, protests, international, policy_economy, security, other_politics),
 urgency (breaking|developing|routine), event_at (string|null), why_it_matters, claim_type (statement|allegation|reported_fact|official_action|result|mixed),
-sensitivity {election_result, unrest, national_security, communal, legal, defamation_risk} (booleans), wire_agency (string|null), sentiment (positive|neutral|negative), key_points (string[]).`;
+sensitivity {election_result, unrest, national_security, communal, legal, defamation_risk} (booleans), wire_agency (string|null), sentiment (positive|neutral|negative), govt_stance (favourable|unfavourable|neutral|not_applicable), ministries (string[]), key_points (string[]).`;
 
 export const SYNTH_SYSTEM = `You are a neutral wire-desk editor. You receive several news reports (headlines, short English summaries and briefing points, with publisher names) that an automated system grouped as the same event.
 Write a combined flash using ONLY what the reports say. Attribute claims. Never add facts, names, numbers or confirmations.

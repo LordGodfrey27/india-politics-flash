@@ -138,3 +138,16 @@ details.kp:not([open]) + details { margin-left: 14px; }
 .dates button.dl { margin-left: auto; font: inherit; font-size: 13.5px; color: #fff; background: var(--navy); border: 0; border-radius: 4px; padding: 7px 14px; cursor: pointer; }
 .dates button.dl:hover { filter: brightness(1.12); }
 @media (max-width: 560px) { .dates button.dl { margin-left: 0; width: 100%; } .dates .date { flex: 1; } }
+
+/* Coverage-of-Govt filter, ministry/party/state selects, stance chip, timeline */
+.bar2 { margin-top: 8px; flex-wrap: wrap; gap: 8px 16px; }
+.selects { display: flex; gap: 10px; flex-wrap: wrap; }
+.selects select { font: inherit; font-size: 13.5px; color: var(--ink); background: #fff; border: 1px solid var(--line-2); border-radius: 4px; padding: 5px 8px; max-width: 12.5em; }
+.stance { font-weight: 600; }
+.stance.s-favourable { color: #1d7a46; }
+.stance.s-unfavourable { color: var(--red); }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { margin: 1px 0; }
+.timeline .tl-t { display: inline-block; min-width: 3.2em; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.timeline .first { color: var(--ink-2); font-style: italic; }
+@media (max-width: 560px) { .selects select { flex: 1; max-width: none; } }

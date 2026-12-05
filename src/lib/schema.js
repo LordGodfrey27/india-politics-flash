@@ -62,6 +62,18 @@ const strArr = (maxItems = 15) => ({ type: 'array', maxItems, items: str(120) })
 /** 0-5 short attributed bullets, drawn only from the input reports. */
 const KEY_POINTS = { type: 'array', maxItems: 5, items: str(240, { minLength: 3 }) };
 
+/** Coverage stance towards the Union Government (the ruling NDA/BJP-led government at the Centre). */
+export const GOVT_STANCE = ['favourable', 'unfavourable', 'neutral', 'not_applicable'];
+/** Union ministries/offices used for the Ministry filter (short canonical names). */
+export const MINISTRIES = ['PMO', 'Home Affairs', 'Finance', 'Defence', 'External Affairs', 'Law & Justice', 'Health & Family Welfare',
+  'Education', 'Agriculture & Farmers Welfare', 'Railways', 'Road Transport & Highways', 'Commerce & Industry', 'Electronics & IT',
+  'Information & Broadcasting', 'Rural Development', 'Housing & Urban Affairs', 'Labour & Employment', 'Environment & Climate Change',
+  'Petroleum & Natural Gas', 'Power', 'Civil Aviation', 'Parliamentary Affairs', 'Women & Child Development', 'Social Justice & Empowerment',
+  'Tribal Affairs', 'Minority Affairs', 'Jal Shakti', 'Cooperation', 'Communications', 'Coal & Mines', 'Food & Consumer Affairs',
+  'Ports & Shipping', 'Youth Affairs & Sports', 'Culture & Tourism', 'Science & Technology', 'MSME', 'Corporate Affairs',
+  'Personnel (DoPT)', 'North Eastern Region', 'Panchayati Raj', 'Fisheries & Animal Husbandry', 'Textiles', 'Steel', 'Heavy Industries',
+  'New & Renewable Energy', 'Chemicals & Fertilizers', 'Skill Development', 'AYUSH'];
+
 /** Schema for the per-article LLM enrichment response. */
 export const ENRICH_SCHEMA = {
   type: 'object', additionalProperties: false,
@@ -70,6 +82,8 @@ export const ENRICH_SCHEMA = {
   properties: {
     key_points: KEY_POINTS,
     sentiment: { type: 'string', enum: ['positive', 'neutral', 'negative'] },
+    govt_stance: { type: 'string', enum: GOVT_STANCE },
+    ministries: { type: 'array', maxItems: 4, items: { type: 'string', enum: MINISTRIES } },
     politics_relevance: { type: 'number', minimum: 0, maximum: 1 },
     headline_en: str(160, { minLength: 5 }),
     summary_en: str(420, { minLength: 10 }),
@@ -141,6 +155,9 @@ export const FLASH_SCHEMA = {
     sentiment: { type: 'string', enum: SENTIMENT },
     why_it_matters: str(300),
     key_points: KEY_POINTS,
+    govt_stance: { type: 'string', enum: GOVT_STANCE },
+    ministries: { type: 'array', maxItems: 6, items: str(60) },
+    source_languages: { type: 'array', maxItems: 12, items: str(10) },
     caveat: { type: 'string', maxLength: 400, nullable: true },
     revision: { type: 'integer', minimum: 1 },
     is_demo: { type: 'boolean' },

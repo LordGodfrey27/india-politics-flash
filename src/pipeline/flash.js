@@ -32,10 +32,21 @@ function majoritySentiment(sources) {
 }
 const stable = (p) => JSON.stringify({ ...p, updated_at: undefined, revision: undefined, status: undefined });
 
+/** Most common Centre-coverage stance among reports that have one; ties lean to 'neutral'. */
+function majorityStance(sources) {
+  const c = { favourable: 0, unfavourable: 0, neutral: 0, not_applicable: 0 };
+  let any = false;
+  for (const s of sources) if (s.enr.govt_stance && c[s.enr.govt_stance] !== undefined) { c[s.enr.govt_stance]++; any = true; }
+  if (!any) return undefined;
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1]);
+  if (top[0][0] !== 'neutral' && top[1][1] === top[0][1] && top[0][1] > 0) return 'neutral';
+  return top[0][0];
+}
+
 async function maybeSynthesize(db, event, sources, llm) {
   if (sources.length < 2) return null;
   const cached = event.synth_json ? JSON.parse(event.synth_json) : null;
-  if (cached && event.synth_source_count >= sources.length && (cached.kp_v === 2 || !llm?.available)) return cached;
+  if (cached && event.synth_source_count >= sources.length && (cached.kp_v >= 2 || !llm?.available)) return cached;
   if (!llm?.available) return cached;
   const user = sources.slice(0, 8).map((s, i) =>
     `Report ${i + 1} — ${s.feed_name} (${s.published_at || 'time unknown'}):\nHeadline: ${s.enr.headline_en}\nSummary: ${s.enr.summary_en}${s.enr.key_points?.length ? `\nPoints: ${s.enr.key_points.join(' | ')}` : ''}`).join('\n\n');
@@ -142,6 +153,9 @@ export async function buildFlash(db, eventId, { llm = null, cfg = {}, reason = '
     topics: topics.length ? topics : ['other_politics'],
     urgency,
     sentiment: majoritySentiment(sources),
+    ...(majorityStance(sources) ? { govt_stance: majorityStance(sources) } : {}),
+    ministries: unionCap(sources.map((s) => s.enr.ministries), 6),
+    source_languages: [...new Set(sources.map((s) => s.language).filter(Boolean))].slice(0, 12),
     key_points: (synth?.key_points?.length ? synth.key_points : primary.enr.key_points || []).slice(0, 3).map((k) => truncate(String(k), 240)),
     why_it_matters: truncate(override.why_it_matters || synth?.why_it_matters || primary.enr.why_it_matters || 'Unknown from available reporting.', 300),
     caveat: caveats.length ? truncate([override.caveat, ...caveats].filter(Boolean).join(' '), 400) : (override.caveat || null),

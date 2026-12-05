@@ -87,6 +87,13 @@ const local = `
     }
     return out;
   }
+  // Watchlist: terms published with the data (config/watchlist.json); matched on headline, summary, points and entities.
+  function watchMatch(f) {
+    const terms = (DATA.watchlist || []).map((t) => String(t).toLowerCase()).filter(Boolean);
+    if (!terms.length) return false;
+    const text = [f.headline_en, f.summary_en, f.original_headline, ...(f.key_points || []), ...(f.ministries || []), ...f.states, ...Object.values(f.entities).flat()].join(' ').toLowerCase();
+    return terms.some((t) => text.includes(t));
+  }
   function localApi(path, pool) {
     const u = new URL(path, 'https://local.invalid');
     const p = u.searchParams;
@@ -116,6 +123,9 @@ const local = `
       if (skip !== 'f' && p.get('verification') && f.verification_status !== p.get('verification')) return false;
       if (p.get('urgency') && f.urgency !== p.get('urgency')) return false;
       if (skip !== 'f' && p.get('sentiment') && (f.sentiment || 'neutral') !== p.get('sentiment')) return false;
+      if (skip !== 'f' && p.get('stance') && f.govt_stance !== p.get('stance')) return false;
+      if (skip !== 'f' && p.get('ministry') && !(f.ministries || []).includes(p.get('ministry'))) return false;
+      if (p.get('watch') && !watchMatch(f)) return false;
       const kws = (p.get('keywords') || '').split(',').map((k) => k.trim().toLowerCase()).filter(Boolean);
       if (kws.length) {
         const text = [f.headline_en, f.summary_en, f.original_headline, f.source.name, ...f.states, ...Object.values(f.entities).flat()].join(' ').toLowerCase();
@@ -124,9 +134,10 @@ const local = `
       return true;
     };
     if (u.pathname === '/api/facets') {
-      const c = { topics: {}, states: {}, parties: {}, sources: {}, languages: {}, verification: {} };
+      const c = { topics: {}, states: {}, parties: {}, sources: {}, languages: {}, verification: {}, ministries: {} };
       const inc = (o, k) => { o[k] = (o[k] || 0) + 1; };
-      for (const f of DATA.flashes.filter((x) => match(x, 'f'))) {
+      for (const f of (pool || DATA.flashes).filter((x) => match(x, 'f'))) {
+        (f.ministries || []).forEach((x) => inc(c.ministries, x));
         f.topics.forEach((x) => inc(c.topics, x)); f.states.forEach((x) => inc(c.states, x)); f.entities.parties.forEach((x) => inc(c.parties, x));
         [f.source, ...f.related_sources].forEach((s) => inc(c.sources, s.id)); inc(c.languages, f.original_language); inc(c.verification, f.verification_status);
       }
@@ -141,7 +152,7 @@ const local = `
     const r = await fetch(CONFIG.DATA_URL + (CONFIG.DATA_URL.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error('data HTTP ' + r.status);
     const d = await r.json();
-    Object.assign(DATA, { flashes: d.flashes || [], revisions: d.revisions || {}, sources: d.sources || [], status: d.status || {}, social: d.social || DATA.social, generated_at: d.generated_at, loaded: true });
+    Object.assign(DATA, { flashes: d.flashes || [], revisions: d.revisions || {}, sources: d.sources || [], status: d.status || {}, social: d.social || DATA.social, watchlist: d.watchlist || [], generated_at: d.generated_at, loaded: true });
     lastLoad = Date.now();
   }
   function staticStatus() {
@@ -182,7 +193,7 @@ const local = `
       await ensureData(false);
       if (path.startsWith('/api/status')) return staticStatus();
       const q = new URL(path, 'https://local.invalid');
-      if (q.pathname === '/api/flashes' && (q.searchParams.get('from') || q.searchParams.get('to')))
+      if ((q.pathname === '/api/flashes' || q.pathname === '/api/facets') && (q.searchParams.get('from') || q.searchParams.get('to')))
         return localApi(path, await ensureArchive(q.searchParams.get('from'), q.searchParams.get('to')));
     }
     return localApi(path);
