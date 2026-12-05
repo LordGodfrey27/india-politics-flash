@@ -93,6 +93,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const clean = (x) => String(x || '').replace(/[\r\n%]/g, ' ').slice(0, 300);
     const sc = (x) => String(x || '').replace(/[\r\n%]/g, ' ').slice(0, 400);
     console.log(`::notice title=Social (Meltwater)::status=${social.status}${social.error ? ` error=${sc(social.error)}` : ''}${social.found !== undefined ? ` found=${social.found} stored=${social.stored} other_authors=${social.otherAuthors} unknown_author=${social.unknownAuthor} distinct_authors=${social.distinctAuthors} trusted_scope=${social.trustScope} relabelled=${social.relabelled} authors=[${sc((social.authorSamples || []).join(' | '))}]` : ''}`);
+    {
+      // Quality sample: the newest story summarised from its article text (for operators; public data only).
+      const ex = db.get(`SELECT a.author, a.enrichment_json, f.payload_json FROM raw_article a JOIN flash f ON f.event_id = a.event_id
+          WHERE json_extract(a.enrichment_json, '$.from_article_text') = 1 AND f.status = 'published' ORDER BY a.id DESC LIMIT 1`);
+      const read = db.get(`SELECT COUNT(*) n, SUM(json_extract(enrichment_json, '$.from_article_text') = 1) t, SUM(author IS NOT NULL) au
+          FROM raw_article WHERE json_extract(enrichment_json, '$.kp_v') = 2`);
+      if (ex) {
+        const pl = JSON.parse(ex.payload_json || '{}');
+        console.log(`::notice title=Summary sample::new-style summaries=${read.n} (article text used=${read.t || 0}, bylines=${read.au || 0}) | ${clean(pl.headline_en || '')} | by ${clean(ex.author || 'n/a')} | sentiment=${pl.sentiment} | ${clean((pl.key_points || []).join(' // '))}`);
+      }
+    }
     console.log(`::notice title=Worker pass::LLM configured=${llm.status().configured ? 'yes' : 'NO (no GEMINI_API_KEY / GROQ_API_KEY / LLM_API_KEY)'} providers=${llm.model} gemini_key=${describeKey(config.geminiApiKey)} xai_key=${describeKey(config.xaiApiKey)} anthropic_key=${describeKey(config.llmApiKey)}; model calls ok=${mc.ok}/${mc.n}${lastErr ? `; last LLM error: ${clean(lastErr.error)}` : ''}${okModel ? `; answered_by=${okModel.provider}:${okModel.model}` : ''}; summaries_backfilled=${summarised}; out_of_scope_hidden=${outOfScope}; new articles by outcome=${clean(JSON.stringify(arts))}`);
     for (const f of db.all("SELECT id, consecutive_failures, last_error, disabled_reason FROM feed_source WHERE id NOT LIKE 'demo-%' AND (consecutive_failures > 0 OR disabled_reason IS NOT NULL) AND is_fallback = 0")) {
       console.log(`::warning title=Feed ${f.id}::${clean(f.disabled_reason || `${f.consecutive_failures} consecutive failures: ${f.last_error}`)}`);
