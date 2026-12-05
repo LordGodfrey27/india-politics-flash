@@ -14,7 +14,7 @@
     officially_confirmed: 'Officially confirmed — official record attached', disputed: 'Disputed — credible sources conflict',
   };
   const LANG_LABEL = { en: 'English', hi: 'Hindi', ta: 'Tamil', bn: 'Bengali' };
-  const VIEWS = [['all', 'News'], ['social', 'Social'], ['briefing', 'Briefing'], ['trends', 'Trends'], ['regional', 'Regional']];
+  const VIEWS = [['all', 'News'], ['social', 'Social'], ['briefing', 'Briefing'], ['trends', 'Trends']];
   const VIEW_LOADERS = {};
   const FILTER_KEYS = ['q', 'sentiment', 'from', 'to', 'watch'];
   const STANCE_LABEL = { favourable: 'Favourable to Govt', unfavourable: 'Unfavourable to Govt', neutral: 'Neutral on Govt', not_applicable: 'Govt not involved' };
