@@ -95,19 +95,20 @@ export function sweepOutOfScope(db, days = 7) {
  * earlier story about the same development is folded into that earlier story (its outlets become "+N" there).
  * Bounded per run to protect the model quota; each story is checked once.
  */
-export async function mergeLateDuplicates(db, llm, { limit = 4, since = '2026-12-05T00:00:00.000Z', before = '2026-12-05T15:00:00.000Z' } = {}) {
+export async function mergeLateDuplicates(db, llm, { limit = 4, since = new Date(Date.now() - 36 * 3600_000).toISOString() } = {}) {
   if (!llm?.available) return 0;
   const { lateCandidates, matchLateReport } = await import('./cluster.js');
   const rows = db.all(`SELECT f.id, f.event_id, f.payload_json, e.first_seen_at FROM flash f JOIN news_event e ON e.id = f.event_id
-      WHERE f.status = 'published' AND f.is_demo = 0 AND e.created_at >= ? AND e.created_at < ?
+      WHERE f.status = 'published' AND f.is_demo = 0 AND e.created_at >= ?
         AND NOT EXISTS (SELECT 1 FROM meta m WHERE m.k = 'late_checked:' || f.event_id)
-      ORDER BY f.sort_at DESC LIMIT 40`, since, before);
+        AND EXISTS (SELECT 1 FROM event_source es JOIN raw_article a ON a.id = es.article_id WHERE es.event_id = f.event_id AND a.enrich_status = 'done')
+      ORDER BY f.sort_at DESC LIMIT 40`, since);
   let merged = 0, asked = 0;
   for (const r of rows) {
     if (asked >= limit || !llm.available) break;
     db.run("INSERT OR REPLACE INTO meta(k, v) VALUES ('late_checked:' || ?, ?)", r.event_id, new Date().toISOString());
     const p = JSON.parse(r.payload_json);
-    const art = db.get('SELECT a.* FROM raw_article a JOIN event_source es ON es.article_id = a.id WHERE es.event_id = ? ORDER BY a.published_at LIMIT 1', r.event_id);
+    const art = db.get("SELECT a.* FROM raw_article a JOIN event_source es ON es.article_id = a.id WHERE es.event_id = ? AND a.enrich_status = 'done' ORDER BY a.published_at LIMIT 1", r.event_id);
     if (!art?.enrichment_json) continue;
     const enr = JSON.parse(art.enrichment_json);
     const older = lateCandidates(db, art, enr).filter((c) => c.id !== r.event_id && String(c.flash.published_at || '') < String(p.published_at || '~'));

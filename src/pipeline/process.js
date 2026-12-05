@@ -81,6 +81,8 @@ export async function processArticle(db, articleId, { llm, cfg = {}, reenrich = 
     const fresh = db.get('SELECT * FROM raw_article WHERE id = ?', a.id);
     const late = headlineMatch(db, fresh, enr) ? null : await matchLateReport(db, fresh, enr, mode === 'done' ? llm : null);
     ({ eventId } = assignEvent(db, fresh, enr, { forceEventId: late }));
+    // Checked for an earlier story now (model available) -> the catch-up sweep can skip it.
+    if (mode === 'done') db.run("INSERT OR REPLACE INTO meta(k, v) VALUES ('late_checked:' || ?, ?)", eventId, new Date().toISOString());
   }
   const flash = await buildFlash(db, eventId, { llm, cfg, reason: reenrich ? 're_enriched' : 'new_source' });
   return { outcome: mode, eventId, flash };
